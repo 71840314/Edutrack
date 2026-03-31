@@ -4,67 +4,51 @@
 {% block content %}
 
 <!-- ── Bannière de bienvenue ─────────────────────────────────────────────── -->
-<div class="welcome-banner">
-    <div class="welcome-text">
-        <div class="welcome-greeting">Bonjour, M. X</div>
-        <div class="welcome-subtitle">{{ date_fr }} &nbsp;•&nbsp; Application locale — données privées</div>
+<div class="welcome-banner" style="padding:12px 20px;margin-bottom:14px">
+    <div class="welcome-text" style="flex-direction:row;align-items:center;gap:20px">
+        <div>
+            <div class="welcome-greeting" style="font-size:15pt">Bonjour, M. X</div>
+            <div class="welcome-subtitle">{{ date_fr }} &nbsp;•&nbsp; Application locale</div>
+        </div>
         <a href="{{ url_for('notes.saisir') }}" class="btn-primary"
-           style="background:rgba(255,255,255,.2);box-shadow:none;border:1.5px solid rgba(255,255,255,.5);backdrop-filter:blur(6px)">
+           style="background:rgba(255,255,255,.2);box-shadow:none;border:1.5px solid rgba(255,255,255,.5);backdrop-filter:blur(6px);white-space:nowrap;margin-top:0">
             + Saisir une note
         </a>
     </div>
-    <div class="welcome-emoji">
-        <svg width="52" height="52" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,.85)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-            <line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/>
-            <line x1="6" y1="20" x2="6" y2="14"/>
-        </svg>
-    </div>
 </div>
 
-<!-- ── Bannière alerte SC-4 ──────────────────────────────────────────────── -->
+<!-- ── Alertes compactes (SC-4 + SC-19) ──────────────────────────────────── -->
+<div style="display:flex;flex-direction:column;gap:6px;margin-bottom:12px">
 {% if en_difficulte %}
-<div class="alert-banner">
-    <div class="alert-icon-wrap"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--danger)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+<div class="alert-banner" style="padding:8px 14px;margin-bottom:0">
+    <div class="alert-icon-wrap" style="width:28px;height:28px;flex-shrink:0"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--danger)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
             <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
             <line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
         </svg></div>
-    <div>
-        <div class="alert-title">
-            {{ en_difficulte|length }} élève{{ 's nécessitent' if en_difficulte|length > 1 else ' nécessite' }} votre attention
-        </div>
-        <div class="alert-body">
-            {% for e in en_difficulte %}
-                <strong>{{ e.prenom }} {{ e.nom }}</strong>
-                ({{ e.get_label() }}) —
-                {% for r in e.raisons %}{{ r }}{% if not loop.last %} ; {% endif %}{% endfor %}
-                {% if not loop.last %}<br>{% endif %}
-            {% endfor %}
-        </div>
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+        <span class="alert-title" style="margin:0">{{ en_difficulte|length }} élève{{ 's' if en_difficulte|length > 1 }} en difficulté —</span>
+        {% for e in en_difficulte %}
+            <strong style="font-size:12px">{{ e.prenom }} {{ e.nom }}</strong>{% if not loop.last %},{% endif %}
+        {% endfor %}
     </div>
 </div>
 {% endif %}
-
-<!-- ── Bannière élèves inactifs SC-19 ────────────────────────────────────── -->
 {% if eleves_inactifs %}
-<div class="alert-banner" style="background:var(--warning-bg);border-color:#FDE68A;border-left-color:var(--warning);margin-bottom:16px">
-    <div class="alert-icon-wrap" style="background:var(--warning-bg)">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--warning)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+<div class="alert-banner" style="background:var(--warning-bg);border-color:#FDE68A;border-left-color:var(--warning);padding:8px 14px;margin-bottom:0">
+    <div class="alert-icon-wrap" style="background:var(--warning-bg);width:28px;height:28px;flex-shrink:0">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--warning)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
         </svg>
     </div>
-    <div>
-        <div class="alert-title" style="color:var(--warning-text)">
-            {{ eleves_inactifs|length }} eleve{{ 's sans note' if eleves_inactifs|length > 1 else ' sans note' }} depuis plus de {{ seuil_inactif }} jours
-        </div>
-        <div class="alert-body" style="color:var(--warning-text)">
-            {% for e in eleves_inactifs %}
-                <strong>{{ e.prenom }} {{ e.nom }}</strong>
-                {% if not loop.last %}&nbsp;&bull;&nbsp;{% endif %}
-            {% endfor %}
-        </div>
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+        <span class="alert-title" style="margin:0;color:var(--warning-text)">{{ eleves_inactifs|length }} sans note depuis +{{ seuil_inactif }}j —</span>
+        {% for e in eleves_inactifs %}
+            <strong style="font-size:12px;color:var(--warning-text)">{{ e.prenom }} {{ e.nom }}</strong>{% if not loop.last %},{% endif %}
+        {% endfor %}
     </div>
 </div>
 {% endif %}
+</div>
 
 <!-- ── KPI Cards ─────────────────────────────────────────────────────────── -->
 <div class="kpi-grid">
@@ -137,7 +121,7 @@
 <div class="dashboard-grid">
 
     <!-- Graphique ligne/aire tendance mensuelle (SC-3) -->
-    <div class="card">
+    <div class="card" style="padding:14px 16px">
         <div class="card-header">
             <div>
                 <div class="card-title">Tendance des moyennes</div>
@@ -145,7 +129,7 @@
             </div>
             <span class="badge badge-primary">SC-3</span>
         </div>
-        <canvas id="chartTendance" style="max-height:230px"></canvas>
+        <canvas id="chartTendance" style="max-height:200px"></canvas>
 
         <!-- légende -->
         <div class="chart-legend">
@@ -167,7 +151,7 @@
     </div>
 
     <!-- Tableau statut élèves (SC-5) -->
-    <div class="card">
+    <div class="card" style="padding:14px 16px">
         <div class="card-header">
             <div>
                 <div class="card-title">Statut de tous les élèves</div>
@@ -176,6 +160,7 @@
             <span class="badge badge-primary">SC-5</span>
         </div>
 
+        <div style="max-height:340px;overflow-y:auto">
         <table class="data-table">
             <thead>
                 <tr>
@@ -259,8 +244,9 @@
                 {% endfor %}
             </tbody>
         </table>
+        </div>
 
-        <div style="margin-top:14px;display:flex;justify-content:flex-end">
+        <div style="margin-top:10px;display:flex;justify-content:flex-end">
             <a href="{{ url_for('eleves.liste') }}" class="link-primary text-sm">Voir tous les élèves →</a>
         </div>
     </div>

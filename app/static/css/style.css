@@ -540,7 +540,7 @@ html:not([data-theme])   .icon-moon { display: none; }
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 14px;
+  margin-bottom: 10px;
 }
 
 .card-title {
@@ -563,8 +563,8 @@ html:not([data-theme])   .icon-moon { display: none; }
 .kpi-grid {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: 12px;
-  margin-bottom: 24px;
+  gap: 10px;
+  margin-bottom: 14px;
 }
 
 .kpi-card {
@@ -572,10 +572,10 @@ html:not([data-theme])   .icon-moon { display: none; }
   border-radius: var(--card-radius);
   border: 1px solid var(--border);
   border-top-width: 2px;
-  padding: 16px 18px;
+  padding: 10px 14px;
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 12px;
   box-shadow: var(--card-shadow);
   transition: box-shadow var(--transition), border-color var(--transition), transform var(--transition), background .25s ease;
   animation: fadeInUp .35s ease both;
@@ -599,9 +599,9 @@ html:not([data-theme])   .icon-moon { display: none; }
 .kpi-card:not([class*="kpi-card-"]) { border-top-color: var(--border); }
 
 .kpi-icon {
-  width: 40px;
-  height: 40px;
-  border-radius: 8px;
+  width: 34px;
+  height: 34px;
+  border-radius: 7px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -620,25 +620,25 @@ html:not([data-theme])   .icon-moon { display: none; }
 .kpi-body { flex: 1; min-width: 0; }
 
 .kpi-value {
-  font-size: 26px;
+  font-size: 22px;
   font-weight: 700;
   color: var(--text-heading);
   letter-spacing: -.03em;
   line-height: 1;
-  margin-bottom: 4px;
+  margin-bottom: 2px;
 }
 
 .kpi-label {
-  font-size: 12px;
+  font-size: 11px;
   color: var(--text-muted);
   text-transform: uppercase;
   letter-spacing: .04em;
 }
 
 .kpi-trend {
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 500;
-  margin-top: 4px;
+  margin-top: 2px;
   display: flex;
   align-items: center;
   gap: 3px;
@@ -698,7 +698,7 @@ html:not([data-theme])   .icon-moon { display: none; }
 .dashboard-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 16px;
+  gap: 12px;
 }
 
 /* ════════════════════════════════════════════════════════════════════════════
