@@ -1,0 +1,75 @@
+{% extends 'base.html' %}
+{% block title %}Bulletins PDF{% endblock %}
+
+{% block content %}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Bulletins PDF</h1>
+        <div class="page-subtitle">SC-6 — Génération de bulletins par élève</div>
+    </div>
+</div>
+
+<!-- Grille des élèves -->
+<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px">
+    {% for e in eleves %}
+    <div class="card" style="transition:box-shadow .18s,transform .18s">
+        <div style="display:flex;align-items:center;gap:14px;margin-bottom:14px">
+            <div style="width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:700;color:#fff;flex-shrink:0;
+                background:{% if e._moyenne_cache >= 14 %}var(--primary){% elif e._moyenne_cache >= 10 %}#FFAB00{% else %}var(--danger){% endif %}">
+                {{ e.prenom[0] }}{{ e.nom[0] }}
+            </div>
+            <div>
+                <div style="font-weight:600;color:var(--text-heading);font-size:.9375rem">{{ e.prenom }} {{ e.nom }}</div>
+                <div style="font-size:.8rem;color:var(--text-muted);margin-top:1px">{{ e.niveau }}</div>
+            </div>
+        </div>
+
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
+            <div>
+                <div style="font-size:.75rem;color:var(--text-muted);margin-bottom:2px">Moyenne générale</div>
+                <div class="fw-700 {% if e._moyenne_cache < 10 %}text-danger{% elif e._moyenne_cache < 12 %}text-warning{% else %}text-success{% endif %}" style="font-size:1.1rem">
+                    {% if e._moyenne_cache %}{{ "%.1f"|format(e._moyenne_cache) }}/20{% else %}—{% endif %}
+                </div>
+            </div>
+            <div>
+                <div style="font-size:.75rem;color:var(--text-muted);margin-bottom:2px">Notes saisies</div>
+                <div class="fw-600 text-heading" style="font-size:1.1rem">{{ e._nb_notes_cache }}</div>
+            </div>
+            <div>
+                <div style="font-size:.75rem;color:var(--text-muted);margin-bottom:2px">Statut</div>
+                {% if e._nb_notes_cache == 0 %}
+                    <span class="badge badge-neutral" style="font-size:.7rem">Aucune note</span>
+                {% elif e._moyenne_cache >= 14 %}
+                    <span class="badge badge-success" style="font-size:.7rem">Excellent</span>
+                {% elif e._moyenne_cache >= 10 %}
+                    <span class="badge badge-primary" style="font-size:.7rem">En cours</span>
+                {% else %}
+                    <span class="badge badge-danger" style="font-size:.7rem">Attention</span>
+                {% endif %}
+            </div>
+        </div>
+
+        <a href="{{ url_for('bulletins.apercu', id=e.id) }}" class="btn-primary" style="width:100%;justify-content:center">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                <polyline points="14 2 14 8 20 8"/>
+                <line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/>
+            </svg>
+            Générer le bulletin
+        </a>
+    </div>
+    {% else %}
+    <div style="grid-column:1/-1;text-align:center;padding:3rem;color:var(--text-muted)">
+        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="var(--text-muted)" stroke-width="1.5" style="margin:0 auto 16px;display:block">
+            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+            <circle cx="9" cy="7" r="4"/>
+            <path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>
+        </svg>
+        Aucun élève actif.
+        <a href="{{ url_for('eleves.nouveau') }}" class="link-primary" style="margin-left:6px">Ajouter un élève →</a>
+    </div>
+    {% endfor %}
+</div>
+
+{% endblock %}

@@ -1,0 +1,144 @@
+{% extends 'base.html' %}
+{% block title %}Bulletin — {{ eleve.prenom }} {{ eleve.nom }}{% endblock %}
+
+{% block content %}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Bulletin — {{ eleve.prenom }} {{ eleve.nom }}</h1>
+        <div class="page-subtitle">{{ eleve.niveau }} — Prévisualisation avant génération PDF</div>
+    </div>
+    <a href="{{ url_for('bulletins.liste') }}" class="btn-secondary">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="15 18 9 12 15 6"/>
+        </svg>
+        Retour
+    </a>
+</div>
+
+<div style="display:grid;grid-template-columns:1fr 320px;gap:20px;align-items:start">
+
+    <!-- Prévisualisation du bulletin -->
+    <div>
+        <!-- En-tête du bulletin -->
+        <div class="card" style="border-left:4px solid var(--primary);margin-bottom:16px">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:12px">
+                <div>
+                    <div style="font-size:1.1rem;font-weight:700;color:var(--text-heading)">{{ eleve.prenom }} {{ eleve.nom }}</div>
+                    <div style="font-size:.875rem;color:var(--text-muted);margin-top:2px">{{ eleve.niveau }} — {{ donnees.periode }}</div>
+                </div>
+                <div style="text-align:right">
+                    <div style="font-size:.75rem;color:var(--text-muted)">Moyenne générale</div>
+                    <div style="font-size:1.6rem;font-weight:700;color:{% if donnees.moyenne_generale < 10 %}var(--danger){% elif donnees.moyenne_generale < 12 %}var(--warning){% else %}var(--success-text){% endif %}">
+                        {{ "%.1f"|format(donnees.moyenne_generale) }}/20
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Notes par matière -->
+        {% for m in donnees.matieres %}
+        <div class="card" style="margin-bottom:12px">
+            <div class="card-header">
+                <div style="display:flex;align-items:center;gap:8px">
+                    <div style="width:10px;height:10px;border-radius:50%;background:{{ m.couleur }};flex-shrink:0"></div>
+                    <div class="card-title">{{ m.nom }}</div>
+                </div>
+                <div style="display:flex;align-items:center;gap:10px">
+                    {% if m.progression == 'hausse' %}
+                    <span class="badge badge-success">
+                        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="18 15 12 9 6 15"/></svg>
+                        Hausse
+                    </span>
+                    {% elif m.progression == 'baisse' %}
+                    <span class="badge badge-danger">
+                        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+                        Baisse
+                    </span>
+                    {% else %}
+                    <span class="badge badge-neutral">Stable</span>
+                    {% endif %}
+                    <span class="fw-700 {% if m.moyenne < 10 %}text-danger{% elif m.moyenne < 12 %}text-warning{% else %}text-success{% endif %}">
+                        Moy. {{ "%.1f"|format(m.moyenne) }}/20
+                    </span>
+                </div>
+            </div>
+
+            <table class="data-table">
+                <thead><tr><th>Date</th><th>Note</th><th>Commentaire</th></tr></thead>
+                <tbody>
+                    {% for n in m.notes %}
+                    <tr>
+                        <td class="text-sm">{{ n.date | date_fr }}</td>
+                        <td>
+                            <span class="fw-700 {% if n.valeur < 10 %}text-danger{% elif n.valeur < 12 %}text-warning{% else %}text-success{% endif %}">
+                                {{ "%.1f"|format(n.valeur) }}/20
+                            </span>
+                        </td>
+                        <td class="text-sm text-muted">{{ n.commentaire or '—' }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% endfor %}
+
+        <!-- Commentaire prof -->
+        {% if donnees.commentaire %}
+        <div class="card" style="border-left:4px solid var(--info)">
+            <div class="card-title" style="margin-bottom:8px">Commentaire du professeur</div>
+            <p style="font-size:.9rem;color:var(--text-primary);line-height:1.6;font-style:italic">{{ donnees.commentaire }}</p>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Panneau de génération -->
+    <div class="card" style="position:sticky;top:24px">
+        <div class="card-title" style="margin-bottom:16px">Générer le PDF</div>
+
+        <form method="POST" action="{{ url_for('bulletins.generer_pdf', id=eleve.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+            <div class="form-group">
+                <label class="form-label" for="periode">Période</label>
+                <select id="periode" name="periode" class="form-control">
+                    {% for p in ['Trimestre 1 — 2025/2026', 'Trimestre 2 — 2025/2026', 'Trimestre 3 — 2025/2026',
+                                  'Semestre 1 — 2025/2026', 'Semestre 2 — 2025/2026', 'Année 2025/2026'] %}
+                    <option value="{{ p }}" {% if p == periode %}selected{% endif %}>{{ p }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" for="commentaire">Commentaire général</label>
+                <textarea id="commentaire" name="commentaire" class="form-control" rows="4"
+                          placeholder="Appréciation générale du professeur…">{{ commentaire }}</textarea>
+            </div>
+
+            <button type="submit" class="btn-primary" style="width:100%;justify-content:center">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                    <polyline points="7 10 12 15 17 10"/>
+                    <line x1="12" y1="15" x2="12" y2="3"/>
+                </svg>
+                Télécharger le PDF
+            </button>
+        </form>
+
+        <hr class="divider">
+
+        <form method="GET" action="{{ url_for('bulletins.apercu', id=eleve.id) }}">
+            <button type="submit" class="btn-secondary" style="width:100%;justify-content:center">
+                Rafraîchir la prévisualisation
+            </button>
+        </form>
+
+        <div style="margin-top:14px;padding:12px;background:var(--primary-light);border-radius:8px">
+            <div style="font-size:.75rem;font-weight:600;color:var(--primary);margin-bottom:4px">Généré le</div>
+            <div style="font-size:.8125rem;color:var(--text-primary)">{{ donnees.date_generation }}</div>
+        </div>
+    </div>
+
+</div>
+
+{% endblock %}

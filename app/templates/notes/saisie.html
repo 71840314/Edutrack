@@ -1,0 +1,206 @@
+{% extends 'base.html' %}
+{% block title %}Saisir une note{% endblock %}
+
+{% block content %}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Saisir une note</h1>
+        <div class="page-subtitle">SC-2 — Saisie complète en moins de 60 secondes</div>
+    </div>
+    <a href="{{ url_for('eleves.liste') }}" class="btn-secondary">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="15 18 9 12 15 6"/>
+        </svg>
+        Liste des élèves
+    </a>
+</div>
+
+<div style="max-width:580px">
+    <form method="POST" action="{{ url_for('notes.saisir') }}" novalidate id="form-note">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <div class="card">
+
+            <!-- Sélection élève -->
+            <div class="form-group">
+                <label class="form-label" for="id_eleve">Élève <span class="req">*</span></label>
+                <select id="id_eleve" name="id_eleve" class="form-control" required>
+                    <option value="">— Sélectionner un élève —</option>
+                    {% for e in eleves %}
+                    <option value="{{ e.id }}" {% if id_eleve_pre == e.id %}selected{% endif %}>
+                        {{ e.prenom }} {{ e.nom }} — {{ e.niveau }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <!-- Sélection matière (filtrage dynamique via JS) -->
+            <div class="form-group">
+                <label class="form-label" for="id_matiere">Matière <span class="req">*</span></label>
+                <select id="id_matiere" name="id_matiere" class="form-control" required disabled>
+                    <option value="">— Sélectionnez d'abord un élève —</option>
+                </select>
+                <div class="form-hint">Les matières affichées correspondent à celles assignées à l'élève.</div>
+            </div>
+
+            <hr class="divider">
+
+            <!-- Note + date sur la même ligne -->
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+                <div class="form-group" style="margin-bottom:0">
+                    <label class="form-label" for="valeur">Note <span class="req">*</span></label>
+                    <input type="number" id="valeur" name="valeur" class="form-control"
+                           min="0" max="20" step="0.5"
+                           placeholder="Ex. 14.5" required
+                           {% if id_eleve_pre %}autofocus{% endif %}>
+                    <div class="form-hint" id="hint-valeur">Entre 0 et 20</div>
+                </div>
+
+                <div class="form-group" style="margin-bottom:0">
+                    <label class="form-label" for="date">Date de séance <span class="req">*</span></label>
+                    <input type="date" id="date" name="date" class="form-control"
+                           value="{{ today }}" max="{{ today }}" required>
+                    <div class="form-hint" id="hint-date"></div>
+                </div>
+            </div>
+
+            <!-- Indicateur visuel de la note saisie -->
+            <div id="note-preview" style="display:none;margin-top:14px;padding:12px 16px;border-radius:8px;background:var(--primary-light);transition:all .2s">
+                <span style="font-size:.8125rem;color:var(--text-muted)">Note saisie :</span>
+                <span id="note-chip" style="font-size:1.25rem;font-weight:700;color:var(--primary);margin-left:8px"></span>
+                <div id="note-bar" style="margin-top:8px">
+                    <div class="progress-bar-wrap">
+                        <div id="note-progress" class="progress-bar progress-primary" style="width:0%;transition:width .4s ease"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Commentaire -->
+            <div class="form-group" style="margin-top:16px">
+                <label class="form-label" for="commentaire">Commentaire</label>
+                <textarea id="commentaire" name="commentaire" class="form-control"
+                          placeholder="Observations sur la séance, points à retravailler…" rows="3"></textarea>
+                <div class="form-hint">Optionnel — apparaîtra dans le bulletin PDF</div>
+            </div>
+
+            <!-- Boutons -->
+            <div style="display:flex;gap:12px;margin-top:4px;flex-wrap:wrap">
+                <button type="submit" name="action" value="enregistrer" class="btn-primary" id="btn-submit">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                        <polyline points="20 6 9 17 4 12"/>
+                    </svg>
+                    Enregistrer la note
+                </button>
+                <button type="submit" name="action" value="encore" class="btn-secondary" id="btn-encore">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <polyline points="20 6 9 17 4 12"/>
+                        <line x1="12" y1="3" x2="12" y2="8"/>
+                        <polyline points="9 5 12 3 15 5"/>
+                    </svg>
+                    Enregistrer et saisir une autre
+                </button>
+                <a href="{{ url_for('eleves.liste') }}" class="btn-secondary">Annuler</a>
+            </div>
+
+        </div><!-- .card -->
+    </form>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+// ── Données matières par élève (injectées par Flask) ─────────────────────
+var elevesMatieres = {{ eleves_matieres | tojson }};
+
+var selectEleve   = document.getElementById('id_eleve');
+var selectMatiere = document.getElementById('id_matiere');
+var valeurInput   = document.getElementById('valeur');
+var notePreview   = document.getElementById('note-preview');
+var noteChip      = document.getElementById('note-chip');
+var noteProgress  = document.getElementById('note-progress');
+
+// ── Filtre dynamique des matières selon l'élève sélectionné ─────────────
+function majMatieres() {
+    var eleveId = parseInt(selectEleve.value);
+    selectMatiere.innerHTML = '';
+
+    if (!eleveId || !elevesMatieres[eleveId]) {
+        selectMatiere.disabled = true;
+        selectMatiere.innerHTML = '<option value="">— Sélectionnez d\'abord un élève —</option>';
+        return;
+    }
+
+    var matieres = elevesMatieres[eleveId];
+    if (matieres.length === 0) {
+        selectMatiere.innerHTML = '<option value="">Aucune matière assignée</option>';
+        selectMatiere.disabled = true;
+        return;
+    }
+
+    selectMatiere.innerHTML = '<option value="">— Sélectionner une matière —</option>';
+    matieres.forEach(function(m) {
+        var opt = document.createElement('option');
+        opt.value = m.id;
+        opt.textContent = m.nom;
+        selectMatiere.appendChild(opt);
+    });
+    selectMatiere.disabled = false;
+
+    // Auto-sélection si une seule matière
+    if (matieres.length === 1) {
+        selectMatiere.options[1].selected = true;
+    }
+}
+
+selectEleve.addEventListener('change', majMatieres);
+
+// Déclencher si pré-sélectionné via GET ?eleve=...
+if (selectEleve.value) {
+    majMatieres();
+}
+
+// ── Aperçu visuel de la note saisie ──────────────────────────────────────
+valeurInput.addEventListener('input', function() {
+    var v = parseFloat(this.value);
+    if (isNaN(v) || v < 0 || v > 20) {
+        notePreview.style.display = 'none';
+        return;
+    }
+
+    notePreview.style.display = 'block';
+    noteChip.textContent = v.toFixed(1) + ' / 20';
+
+    var pct = (v / 20 * 100).toFixed(0) + '%';
+    noteProgress.style.width = pct;
+
+    // Couleur selon seuil
+    noteProgress.className = 'progress-bar';
+    var bg = notePreview.style.background;
+    if (v < 10) {
+        noteProgress.classList.add('progress-danger');
+        notePreview.style.background = 'var(--danger-bg)';
+        noteChip.style.color = 'var(--danger)';
+    } else if (v < 12) {
+        noteProgress.classList.add('progress-warning');
+        notePreview.style.background = 'var(--warning-bg)';
+        noteChip.style.color = 'var(--warning)';
+    } else {
+        noteProgress.classList.add('progress-success');
+        notePreview.style.background = 'var(--success-bg)';
+        noteChip.style.color = 'var(--success-text)';
+    }
+});
+
+// ── Validation JS temps réel ──────────────────────────────────────────────
+validerFormNote('form-note');
+
+// ── Raccourci clavier : Ctrl+Entrée → soumettre ───────────────────────────
+document.getElementById('form-note').addEventListener('keydown', function(e) {
+    if (e.ctrlKey && e.key === 'Enter') {
+        document.getElementById('btn-submit').click();
+    }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,225 @@
+{% extends 'base.html' %}
+{% block title %}Guide d'utilisation{% endblock %}
+
+{% block content %}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Guide d'utilisation</h1>
+        <div class="page-subtitle">SC-9 — Prise en main en moins de 10 minutes</div>
+    </div>
+</div>
+
+<!-- Vue d'ensemble -->
+<div class="kpi-grid" style="margin-bottom:28px">
+
+    <div class="kpi-card kpi-card-success">
+        <div class="kpi-icon kpi-icon-success">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--success)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/>
+                <path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>
+            </svg>
+        </div>
+        <div class="kpi-body">
+            <div class="kpi-value" style="font-size:1.4rem">1</div>
+            <div class="kpi-label">Ajouter un élève</div>
+        </div>
+    </div>
+
+    <div class="kpi-card kpi-card-accent">
+        <div class="kpi-icon kpi-icon-primary">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
+                <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
+            </svg>
+        </div>
+        <div class="kpi-body">
+            <div class="kpi-value" style="font-size:1.4rem">2</div>
+            <div class="kpi-label">Saisir une note</div>
+        </div>
+    </div>
+
+    <div class="kpi-card">
+        <div class="kpi-icon kpi-icon-primary">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/>
+            </svg>
+        </div>
+        <div class="kpi-body">
+            <div class="kpi-value" style="font-size:1.4rem">3</div>
+            <div class="kpi-label">Suivre la progression</div>
+        </div>
+    </div>
+
+    <div class="kpi-card kpi-card-danger">
+        <div class="kpi-icon kpi-icon-danger">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--danger)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                <polyline points="14 2 14 8 20 8"/>
+            </svg>
+        </div>
+        <div class="kpi-body">
+            <div class="kpi-value" style="font-size:1.4rem">4</div>
+            <div class="kpi-label">Générer le bulletin</div>
+        </div>
+    </div>
+
+</div>
+
+<!-- Étape 1 -->
+<div class="card" style="margin-bottom:16px;border-left:4px solid var(--success)">
+    <div class="card-header">
+        <div style="display:flex;align-items:center;gap:12px">
+            <div style="width:32px;height:32px;border-radius:50%;background:var(--success-bg);display:flex;align-items:center;justify-content:center;font-weight:700;color:var(--success-text);flex-shrink:0">1</div>
+            <div>
+                <div class="card-title">Ajouter un élève</div>
+                <div class="card-subtitle">Menu latéral → "Ajouter un élève"</div>
+            </div>
+        </div>
+        <a href="{{ url_for('eleves.nouveau') }}" class="btn-primary btn-sm">Aller →</a>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:4px 0">
+        <div style="padding:12px;background:var(--bg-hover);border-radius:8px">
+            <div style="font-size:.8125rem;font-weight:600;color:var(--text-heading);margin-bottom:6px">Champs à remplir</div>
+            <ul style="font-size:.8rem;color:var(--text-secondary);line-height:2;list-style:none;padding:0">
+                <li><span style="color:var(--danger)">*</span> Prénom et nom</li>
+                <li><span style="color:var(--danger)">*</span> Niveau (Collège / Lycée)</li>
+                <li><span style="color:var(--danger)">*</span> Au moins une matière</li>
+                <li style="color:var(--text-muted)">Email parent (optionnel)</li>
+            </ul>
+        </div>
+        <div style="padding:12px;background:var(--bg-hover);border-radius:8px">
+            <div style="font-size:.8125rem;font-weight:600;color:var(--text-heading);margin-bottom:6px">Modifier ou archiver</div>
+            <div style="font-size:.8rem;color:var(--text-secondary);line-height:1.7">
+                Depuis la fiche d'un élève, utilisez le bouton <strong>Modifier</strong> pour changer ses informations.<br><br>
+                Le bouton <strong>Archiver</strong> retire l'élève des statistiques sans supprimer ses données. Il peut être réactivé à tout moment.
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Étape 2 -->
+<div class="card" style="margin-bottom:16px;border-left:4px solid var(--primary)">
+    <div class="card-header">
+        <div style="display:flex;align-items:center;gap:12px">
+            <div style="width:32px;height:32px;border-radius:50%;background:var(--primary-light);display:flex;align-items:center;justify-content:center;font-weight:700;color:var(--primary);flex-shrink:0">2</div>
+            <div>
+                <div class="card-title">Saisir une note</div>
+                <div class="card-subtitle">Menu latéral → "Saisir une note" — ou depuis la fiche élève</div>
+            </div>
+        </div>
+        <a href="{{ url_for('notes.saisir') }}" class="btn-primary btn-sm">Aller →</a>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:4px 0">
+        <div style="padding:12px;background:var(--bg-hover);border-radius:8px">
+            <div style="font-size:.8125rem;font-weight:600;color:var(--text-heading);margin-bottom:6px">Comment saisir</div>
+            <ol style="font-size:.8rem;color:var(--text-secondary);line-height:2;padding-left:16px">
+                <li>Sélectionner l'élève dans la liste</li>
+                <li>La matière se remplit automatiquement</li>
+                <li>Entrer la note entre 0 et 20</li>
+                <li>Vérifier la date (pré-remplie à aujourd'hui)</li>
+                <li>Ajouter un commentaire (optionnel)</li>
+                <li>Cliquer <strong>Enregistrer</strong></li>
+            </ol>
+        </div>
+        <div style="padding:12px;background:var(--bg-hover);border-radius:8px">
+            <div style="font-size:.8125rem;font-weight:600;color:var(--text-heading);margin-bottom:6px">Raccourcis utiles</div>
+            <ul style="font-size:.8rem;color:var(--text-secondary);line-height:2;list-style:none;padding:0">
+                <li><kbd style="background:var(--border);border-radius:3px;padding:1px 5px;font-size:.75rem">Ctrl + Entrée</kbd> → Enregistrer</li>
+                <li>Depuis la liste élèves, cliquez <strong>+ Note</strong> directement sur la ligne</li>
+                <li>Bouton <strong>Enregistrer et saisir une autre</strong> pour enchaîner les saisies</li>
+            </ul>
+            <div style="margin-top:8px;font-size:.75rem;color:var(--text-muted)">Validation en temps réel : la note hors 0–20 est refusée immédiatement.</div>
+        </div>
+    </div>
+</div>
+
+<!-- Étape 3 -->
+<div class="card" style="margin-bottom:16px;border-left:4px solid var(--info)">
+    <div class="card-header">
+        <div style="display:flex;align-items:center;gap:12px">
+            <div style="width:32px;height:32px;border-radius:50%;background:var(--info-bg);display:flex;align-items:center;justify-content:center;font-weight:700;color:var(--info-text);flex-shrink:0">3</div>
+            <div>
+                <div class="card-title">Suivre la progression</div>
+                <div class="card-subtitle">Tableau de bord ou fiche élève</div>
+            </div>
+        </div>
+        <a href="{{ url_for('dashboard.index') }}" class="btn-secondary btn-sm">Tableau de bord →</a>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;padding:4px 0">
+        <div style="padding:12px;background:var(--bg-hover);border-radius:8px">
+            <div style="font-size:.8125rem;font-weight:600;color:var(--text-heading);margin-bottom:6px">Alertes automatiques</div>
+            <div style="font-size:.8rem;color:var(--text-secondary);line-height:1.7">
+                Une bannière rouge apparaît dès que la moyenne des 4 dernières notes d'un élève passe <strong>sous 10/20</strong>, ou si 3 séances consécutives sont en baisse.
+            </div>
+        </div>
+        <div style="padding:12px;background:var(--bg-hover);border-radius:8px">
+            <div style="font-size:.8125rem;font-weight:600;color:var(--text-heading);margin-bottom:6px">Statuts</div>
+            <ul style="font-size:.8rem;line-height:2;list-style:none;padding:0">
+                <li><span class="badge badge-danger" style="font-size:.7rem">Alerte</span> Moy. &lt; 10/20</li>
+                <li><span class="badge badge-warning" style="font-size:.7rem">À surveiller</span> Tendance baisse</li>
+                <li><span class="badge badge-success" style="font-size:.7rem">En progression</span> Tout va bien</li>
+            </ul>
+        </div>
+        <div style="padding:12px;background:var(--bg-hover);border-radius:8px">
+            <div style="font-size:.8125rem;font-weight:600;color:var(--text-heading);margin-bottom:6px">Filtre de période</div>
+            <div style="font-size:.8rem;color:var(--text-secondary);line-height:1.7">
+                Sur la fiche de chaque élève, filtrez les graphiques par <strong>dernier mois</strong>, <strong>3 mois</strong>, <strong>6 mois</strong>, ou <strong>tout</strong> l'historique.
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Étape 4 -->
+<div class="card" style="margin-bottom:16px;border-left:4px solid var(--danger)">
+    <div class="card-header">
+        <div style="display:flex;align-items:center;gap:12px">
+            <div style="width:32px;height:32px;border-radius:50%;background:var(--danger-bg);display:flex;align-items:center;justify-content:center;font-weight:700;color:var(--danger-text);flex-shrink:0">4</div>
+            <div>
+                <div class="card-title">Générer un bulletin PDF</div>
+                <div class="card-subtitle">Menu latéral → "Bulletins PDF"</div>
+            </div>
+        </div>
+        <a href="{{ url_for('bulletins.liste') }}" class="btn-primary btn-sm">Aller →</a>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:4px 0">
+        <div style="padding:12px;background:var(--bg-hover);border-radius:8px">
+            <div style="font-size:.8125rem;font-weight:600;color:var(--text-heading);margin-bottom:6px">Comment générer</div>
+            <ol style="font-size:.8rem;color:var(--text-secondary);line-height:2;padding-left:16px">
+                <li>Cliquer sur l'élève voulu</li>
+                <li>Choisir la période (trimestre, semestre…)</li>
+                <li>Rédiger l'appréciation personnelle</li>
+                <li>Cliquer <strong>Télécharger le PDF</strong></li>
+            </ol>
+        </div>
+        <div style="padding:12px;background:var(--bg-hover);border-radius:8px">
+            <div style="font-size:.8125rem;font-weight:600;color:var(--text-heading);margin-bottom:6px">Contenu du bulletin</div>
+            <ul style="font-size:.8rem;color:var(--text-secondary);line-height:2;list-style:none;padding:0">
+                <li>Nom, niveau, période</li>
+                <li>Graphique d'évolution par matière</li>
+                <li>Tableau des notes récentes</li>
+                <li>Moyenne par matière + tendance</li>
+                <li>Appréciation du professeur</li>
+            </ul>
+        </div>
+    </div>
+</div>
+
+<!-- Sauvegarde -->
+<div class="card" style="border-left:4px solid var(--warning)">
+    <div class="card-header">
+        <div style="display:flex;align-items:center;gap:12px">
+            <div style="width:32px;height:32px;border-radius:50%;background:var(--warning-bg);display:flex;align-items:center;justify-content:center;font-weight:700;color:var(--warning-text);flex-shrink:0">+</div>
+            <div>
+                <div class="card-title">Sauvegarder vos données</div>
+                <div class="card-subtitle">Menu latéral → "Sauvegarde" — à faire régulièrement</div>
+            </div>
+        </div>
+        <a href="{{ url_for('sauvegarde.index') }}" class="btn-secondary btn-sm">Aller →</a>
+    </div>
+    <div style="font-size:.875rem;color:var(--text-secondary);line-height:1.7;padding:4px 0">
+        Cliquez <strong>Créer &amp; Télécharger</strong> pour exporter un fichier <code>.db</code> de toutes vos données. En cas de problème (changement d'ordinateur, panne), restaurez ce fichier depuis la même page. Une sauvegarde de sécurité est toujours créée automatiquement avant toute restauration.
+    </div>
+</div>
+
+{% endblock %}

@@ -1,0 +1,149 @@
+{% extends 'base.html' %}
+{% block title %}Statistiques{% endblock %}
+
+{% block content %}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Statistiques globales</h1>
+        <div class="page-subtitle">Vue d'ensemble de la classe — {{ nb_eleves }} élèves actifs</div>
+    </div>
+</div>
+
+<!-- KPI -->
+<div class="kpi-grid" style="margin-bottom:24px">
+    <div class="card kpi-card">
+        <div class="kpi-icon kpi-icon-primary">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/>
+                <path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+            </svg>
+        </div>
+        <div class="kpi-value">{{ nb_eleves }}</div>
+        <div class="kpi-label">Élèves actifs</div>
+    </div>
+    <div class="card kpi-card">
+        <div class="kpi-icon kpi-icon-success">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--success-text)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/>
+                <line x1="6" y1="20" x2="6" y2="14"/>
+            </svg>
+        </div>
+        <div class="kpi-value">{{ nb_notes_total }}</div>
+        <div class="kpi-label">Notes saisies</div>
+    </div>
+    <div class="card kpi-card">
+        <div class="kpi-icon kpi-icon-warning">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--warning-text)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/>
+                <line x1="12" y1="16" x2="12.01" y2="16"/>
+            </svg>
+        </div>
+        <div class="kpi-value">{{ "%.1f"|format(moy_generale) }}/20</div>
+        <div class="kpi-label">Moyenne générale</div>
+    </div>
+    <div class="card kpi-card">
+        <div class="kpi-icon kpi-icon-info">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--info-text)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/>
+                <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>
+            </svg>
+        </div>
+        <div class="kpi-value">3</div>
+        <div class="kpi-label">Matières</div>
+    </div>
+</div>
+
+<!-- Stats par matière -->
+<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:24px">
+    {% for nom, s in stats_matieres.items() %}
+    <div class="card">
+        <div class="card-header">
+            <div>
+                <div class="card-title" style="display:flex;align-items:center;gap:8px">
+                    <span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:{{ s.couleur }};flex-shrink:0"></span>
+                    {{ nom }}
+                </div>
+                <div class="card-subtitle">{{ s.nb_eleves }} élève{{ 's' if s.nb_eleves > 1 else '' }} · {{ s.nb_notes }} notes</div>
+            </div>
+        </div>
+        <div style="font-size:2rem;font-weight:700;color:{{ s.couleur }};margin:8px 0 4px">
+            {% if s.moyenne %}{{ "%.1f"|format(s.moyenne) }}/20{% else %}—{% endif %}
+        </div>
+        <div style="font-size:.8rem;color:var(--text-muted)">Moyenne de la classe</div>
+        <div style="margin-top:10px">
+            <div class="progress-bar-wrap">
+                <div class="progress-bar" style="width:{{ ((s.moyenne or 0) / 20 * 100)|int }}%;background:{{ s.couleur }}"></div>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+<!-- Classement élèves -->
+<div class="card">
+    <div class="card-header">
+        <div>
+            <div class="card-title">Classement des élèves</div>
+            <div class="card-subtitle">Trié par moyenne générale décroissante (Bubble Sort)</div>
+        </div>
+    </div>
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th style="width:40px">Rang</th>
+                <th>Élève</th>
+                <th>Niveau</th>
+                {% for nom in matieres_noms %}
+                <th style="text-align:center">{{ nom }}</th>
+                {% endfor %}
+                <th style="text-align:center">Moy. générale</th>
+                <th>Notes</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for e in eleves %}
+            {% set rang = loop.index %}
+            <tr>
+                <td>
+                    <span style="font-weight:700;color:{% if rang == 1 %}#F59E0B{% elif rang == 2 %}#94A3B8{% elif rang == 3 %}#CD7F32{% else %}var(--text-muted){% endif %}">
+                        #{{ rang }}
+                    </span>
+                </td>
+                <td>
+                    <a href="{{ url_for('eleves.detail', id=e.id) }}" style="font-weight:600;color:var(--text-heading);text-decoration:none">
+                        {{ e.prenom }} {{ e.nom }}
+                    </a>
+                </td>
+                <td><span class="badge badge-neutral">{{ e.niveau }}</span></td>
+                {% for nom in matieres_noms %}
+                {% set moy = e._moy_par_matiere.get(nom) %}
+                <td style="text-align:center">
+                    {% if moy is not none %}
+                    <span class="moyenne-chip {% if moy < 10 %}moyenne-danger{% elif moy < 12 %}moyenne-warning{% else %}moyenne-ok{% endif %}">
+                        {{ "%.1f"|format(moy) }}
+                    </span>
+                    {% else %}
+                    <span class="text-muted">—</span>
+                    {% endif %}
+                </td>
+                {% endfor %}
+                <td style="text-align:center">
+                    <span class="badge {% if e._moyenne_cache < 10 %}badge-danger{% elif e._moyenne_cache < 12 %}badge-warning{% else %}badge-success{% endif %}">
+                        {{ "%.1f"|format(e._moyenne_cache) }}/20
+                    </span>
+                </td>
+                <td style="color:var(--text-muted);font-size:.85rem">{{ e._nb_notes_cache }}</td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="{{ 4 + matieres_noms|length }}" style="text-align:center;padding:2rem;color:var(--text-muted)">
+                    Aucun élève actif.
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+{% endblock %}

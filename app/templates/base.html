@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}EduTrack{% endblock %} — EduTrack</title>
+
+    <!-- anti-flash : applique le thème AVANT le rendu -->
+    <script>
+        (function() {
+            var t = localStorage.getItem('edu-theme') || 'light';
+            document.documentElement.setAttribute('data-theme', t);
+        })();
+    </script>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap.min.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    {% block head %}{% endblock %}
+</head>
+<body>
+
+<div class="app-layout">
+
+    <!-- ════ SIDEBAR ═══════════════════════════════════════════════════════ -->
+    <aside class="sidebar" id="sidebar">
+
+        <!-- Logo -->
+        <div class="sidebar-logo">
+            <img src="{{ url_for('static', filename='nexus-logo.png') }}" alt="EduTrack" class="sidebar-logo-img">
+            <span class="sidebar-logo-text">EduTrack</span>
+        </div>
+
+        <!-- Profil utilisateur -->
+        <div class="sidebar-user">
+            <div class="avatar">MX</div>
+            <div>
+                <div class="sidebar-username">M. X</div>
+                <div class="sidebar-role">Professeur</div>
+            </div>
+        </div>
+
+        <!-- Navigation -->
+        <nav class="sidebar-nav">
+            <div class="nav-section-label">Application</div>
+
+            <a href="{{ url_for('dashboard.index') }}" title="Tableau de bord"
+               class="nav-link {% if request.endpoint == 'dashboard.index' %}active{% endif %}">
+                <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/>
+                    <rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/>
+                </svg>
+                <span class="nav-text">Tableau de bord</span>
+            </a>
+
+            <a href="{{ url_for('eleves.liste') }}" title="Élèves"
+               class="nav-link {% if request.endpoint and 'eleves' in request.endpoint %}active{% endif %}">
+                <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+                    <circle cx="9" cy="7" r="4"/>
+                    <path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>
+                </svg>
+                <span class="nav-text">Élèves</span>
+                {% if nb_alertes > 0 %}
+                    <span class="nav-badge">{{ nb_alertes }}</span>
+                {% endif %}
+            </a>
+
+            <!-- raccourci ajout élève -->
+            <a href="{{ url_for('eleves.nouveau') }}" title="Ajouter un élève"
+               class="nav-link {% if request.endpoint == 'eleves.nouveau' %}active{% endif %}">
+                <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+                    <circle cx="8.5" cy="7" r="4"/>
+                    <line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/>
+                </svg>
+                <span class="nav-text">Ajouter un élève</span>
+            </a>
+
+            <a href="{{ url_for('notes.saisir') }}" title="Saisir une note"
+               class="nav-link {% if request.endpoint and 'notes' in request.endpoint %}active{% endif %}">
+                <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
+                    <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
+                </svg>
+                <span class="nav-text">Saisir une note</span>
+            </a>
+
+            <a href="{{ url_for('stats.index') }}" title="Statistiques"
+               class="nav-link {% if request.endpoint and 'stats' in request.endpoint %}active{% endif %}">
+                <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/>
+                    <line x1="6" y1="20" x2="6" y2="14"/>
+                </svg>
+                <span class="nav-text">Statistiques</span>
+            </a>
+
+            <div class="nav-section-label" style="margin-top:6px">Documents</div>
+
+            <a href="{{ url_for('bulletins.liste') }}" title="Bulletins PDF"
+               class="nav-link {% if request.endpoint and 'bulletins' in request.endpoint %}active{% endif %}">
+                <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                    <polyline points="14 2 14 8 20 8"/>
+                    <line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/>
+                </svg>
+                <span class="nav-text">Bulletins PDF</span>
+            </a>
+
+            <div class="nav-section-label" style="margin-top:6px">Systeme</div>
+
+            <a href="{{ url_for('matieres.liste') }}" title="Matieres"
+               class="nav-link {% if request.endpoint and 'matieres' in request.endpoint %}active{% endif %}">
+                <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/>
+                </svg>
+                <span class="nav-text">Matieres</span>
+            </a>
+
+            <a href="{{ url_for('parametres.index') }}" title="Parametres"
+               class="nav-link {% if request.endpoint and 'parametres' in request.endpoint %}active{% endif %}">
+                <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="3"/>
+                    <path d="M19.07 4.93l-1.41 1.41M4.93 19.07l-1.41 1.41M20 12h2M2 12h2M19.07 19.07l-1.41-1.41M4.93 4.93l-1.41 1.41M12 20v2M12 2v2"/>
+                </svg>
+                <span class="nav-text">Parametres</span>
+            </a>
+
+            <a href="{{ url_for('aide.index') }}" title="Guide d'utilisation"
+               class="nav-link {% if request.endpoint and 'aide' in request.endpoint %}active{% endif %}">
+                <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="10"/>
+                    <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/>
+                    <line x1="12" y1="17" x2="12.01" y2="17"/>
+                </svg>
+                <span class="nav-text">Guide d'utilisation</span>
+            </a>
+
+            <a href="{{ url_for('sauvegarde.index') }}" title="Sauvegarde"
+               class="nav-link {% if request.endpoint and 'sauvegarde' in request.endpoint %}active{% endif %}">
+                <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/>
+                    <polyline points="17 21 17 13 7 13 7 21"/>
+                    <polyline points="7 3 7 8 15 8"/>
+                </svg>
+                <span class="nav-text">Sauvegarde</span>
+            </a>
+
+            <!-- bouton rétracter -->
+            <button class="sidebar-toggle-btn" id="sidebar-toggle" title="Réduire">
+                <svg width="15" height="15" id="toggle-icon-collapse" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="3" y="3" width="18" height="18" rx="2"/>
+                    <line x1="9" y1="3" x2="9" y2="21"/>
+                    <polyline points="15 9 12 12 15 15"/>
+                </svg>
+                <svg width="15" height="15" id="toggle-icon-expand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none">
+                    <rect x="3" y="3" width="18" height="18" rx="2"/>
+                    <line x1="9" y1="3" x2="9" y2="21"/>
+                    <polyline points="13 9 16 12 13 15"/>
+                </svg>
+            </button>
+        </nav>
+
+        <!-- Footer : version + toggle thème -->
+        <div class="sidebar-footer">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+            </svg>
+            <span class="sidebar-footer-text">EduTrack v1.0</span>
+            <a href="{{ url_for('auth.logout') }}" class="btn-secondary btn-sm" style="margin-top:8px;width:100%;justify-content:center">Deconnexion</a>
+
+            <!-- dark / light toggle -->
+            <button class="theme-toggle-btn" id="theme-toggle" title="Changer le thème">
+                <!-- soleil (mode clair) -->
+                <svg class="icon-sun" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="5"/>
+                    <line x1="12" y1="1"  x2="12" y2="3"/>
+                    <line x1="12" y1="21" x2="12" y2="23"/>
+                    <line x1="4.22" y1="4.22"   x2="5.64"  y2="5.64"/>
+                    <line x1="18.36" y1="18.36"  x2="19.78" y2="19.78"/>
+                    <line x1="1" y1="12" x2="3"  y2="12"/>
+                    <line x1="21" y1="12" x2="23" y2="12"/>
+                    <line x1="4.22" y1="19.78"  x2="5.64"  y2="18.36"/>
+                    <line x1="18.36" y1="5.64"  x2="19.78" y2="4.22"/>
+                </svg>
+                <!-- lune (mode sombre) -->
+                <svg class="icon-moon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+                </svg>
+            </button>
+        </div>
+    </aside>
+
+    <!-- ════ CONTENU PRINCIPAL ═════════════════════════════════════════════ -->
+    <main class="main-content">
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div class="flash-container">
+                    {% for category, message in messages %}
+                        <div class="flash flash-{{ category }}">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0">
+                                {% if category == 'success' %}<polyline points="20 6 9 17 4 12"/>
+                                {% elif category == 'danger' %}<circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+                                {% elif category == 'warning' %}<path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
+                                {% else %}<circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/>
+                                {% endif %}
+                            </svg>
+                            {{ message }}
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+
+        {% block content %}{% endblock %}
+    </main>
+</div>
+
+<!-- ════ MODAL CONFIRMATION ARCHIVAGE ══════════════════════════════════════ -->
+<div class="modal-overlay" id="confirm-modal">
+    <div class="modal-box">
+        <div class="modal-title" id="modal-title">Confirmer l'action</div>
+        <div class="modal-body" id="modal-body">Cette action est réversible — l'élève peut être réactivé à tout moment.</div>
+        <div class="modal-actions">
+            <button class="btn-secondary" id="modal-cancel">Annuler</button>
+            <button class="btn-danger"    id="modal-confirm">Archiver</button>
+        </div>
+    </div>
+</div>
+
+<!-- Scripts -->
+<script src="{{ url_for('static', filename='vendor/bootstrap.bundle.min.js') }}"></script>
+<script src="{{ url_for('static', filename='vendor/chart.umd.min.js') }}"></script>
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+<script src="{{ url_for('static', filename='js/validation.js') }}"></script>
+<script src="{{ url_for('static', filename='js/charts.js') }}"></script>
+{% block scripts %}{% endblock %}
+
+</body>
+</html>

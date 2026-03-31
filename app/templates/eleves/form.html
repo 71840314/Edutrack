@@ -1,0 +1,124 @@
+{% extends 'base.html' %}
+{% block title %}{% if eleve %}Modifier {{ eleve.prenom }} {{ eleve.nom }}{% else %}Nouvel élève{% endif %}{% endblock %}
+
+{% block content %}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">{% if eleve %}Modifier l'élève{% else %}Ajouter un élève{% endif %}</h1>
+        <div class="page-subtitle">{% if eleve %}Modifier le profil de {{ eleve.prenom }} {{ eleve.nom }}{% else %}Créer un nouveau profil élève{% endif %}</div>
+    </div>
+    <a href="{{ url_for('eleves.liste') }}" class="btn-secondary">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="15 18 9 12 15 6"/>
+        </svg>
+        Retour à la liste
+    </a>
+</div>
+
+<div style="max-width:640px">
+    <form method="POST"
+          action="{% if eleve %}{{ url_for('eleves.modifier', id=eleve.id) }}{% else %}{{ url_for('eleves.nouveau') }}{% endif %}"
+          novalidate id="form-eleve">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <!-- Informations personnelles -->
+        <div class="card" style="margin-bottom:20px">
+            <div class="card-header">
+                <div class="card-title">Informations personnelles</div>
+            </div>
+
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+                <div class="form-group" style="margin-bottom:0">
+                    <label class="form-label" for="prenom">Prénom <span class="req">*</span></label>
+                    <input type="text" id="prenom" name="prenom" class="form-control"
+                           value="{{ eleve.prenom if eleve else '' }}"
+                           placeholder="Ex. Amani" required autocomplete="given-name">
+                    <div class="form-hint" id="hint-prenom"></div>
+                </div>
+
+                <div class="form-group" style="margin-bottom:0">
+                    <label class="form-label" for="nom">Nom <span class="req">*</span></label>
+                    <input type="text" id="nom" name="nom" class="form-control"
+                           value="{{ eleve.nom if eleve else '' }}"
+                           placeholder="Ex. Kouassi" required autocomplete="family-name">
+                    <div class="form-hint" id="hint-nom"></div>
+                </div>
+            </div>
+
+            <div class="form-group" style="margin-top:16px">
+                <label class="form-label" for="niveau">Niveau scolaire <span class="req">*</span></label>
+                <select id="niveau" name="niveau" class="form-control" required>
+                    <option value="">— Sélectionner —</option>
+                    {% for n in ['6ème', '5ème', '4ème', '3ème', '2nde', '1ère', 'Terminale', 'Post-bac'] %}
+                    <option value="{{ n }}" {% if eleve and eleve.niveau == n %}selected{% endif %}>{{ n }}</option>
+                    {% endfor %}
+                </select>
+                <div class="form-hint" id="hint-niveau"></div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" for="email_parent">Email parent / tuteur</label>
+                <input type="email" id="email_parent" name="email_parent" class="form-control"
+                       value="{{ eleve.email_parent if eleve else '' }}"
+                       placeholder="parent@example.com" autocomplete="email">
+                <div class="form-hint">Optionnel — pour l'envoi des bulletins</div>
+            </div>
+        </div>
+
+        <!-- Matières -->
+        <div class="card" style="margin-bottom:24px">
+            <div class="card-header">
+                <div class="card-title">Matières suivies</div>
+                <div class="card-subtitle">Sélectionnez 1 à 3 matières</div>
+            </div>
+
+            <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px">
+                {% for m in matieres %}
+                <label class="matiere-checkbox" style="display:flex;align-items:center;gap:10px;padding:12px 14px;border:1.5px solid var(--border);border-radius:8px;cursor:pointer;transition:border-color .15s,background .15s">
+                    <input type="checkbox" name="matieres" value="{{ m.id }}"
+                           {% if ids_eleve is defined and m.id in ids_eleve %}checked{% endif %}
+                           style="width:16px;height:16px;accent-color:{{ m.couleur }};cursor:pointer">
+                    <div>
+                        <div style="font-size:.875rem;font-weight:600;color:var(--text-heading)">{{ m.nom }}</div>
+                        <div style="width:14px;height:4px;background:{{ m.couleur }};border-radius:2px;margin-top:3px"></div>
+                    </div>
+                </label>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Boutons -->
+        <div style="display:flex;gap:12px">
+            <button type="submit" class="btn-primary">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="20 6 9 17 4 12"/>
+                </svg>
+                {% if eleve %}Enregistrer les modifications{% else %}Créer l'élève{% endif %}
+            </button>
+            <a href="{{ url_for('eleves.liste') }}" class="btn-secondary">Annuler</a>
+        </div>
+
+    </form>
+</div>
+
+<style>
+.matiere-checkbox:has(input:checked) {
+    border-color: var(--primary);
+    background: var(--primary-light);
+}
+</style>
+
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/validation.js') }}"></script>
+<script>
+// Validation inline du formulaire élève
+validationFormEleve('form-eleve', {
+    prenom: { min: 2, hint: 'hint-prenom' },
+    nom:    { min: 2, hint: 'hint-nom' },
+    niveau: { required: true, hint: 'hint-niveau' },
+});
+</script>
+{% endblock %}

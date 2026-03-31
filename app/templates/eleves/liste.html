@@ -1,0 +1,167 @@
+{% extends 'base.html' %}
+{% block title %}Élèves{% endblock %}
+
+{% block content %}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Élèves</h1>
+        <div class="page-subtitle">
+            {{ eleves|length }} élève{{ 's' if eleves|length > 1 else '' }}
+            {% if inclure_archives %}(archives incluses){% else %}actif{{ 's' if eleves|length > 1 else '' }}{% endif %}
+            — trié{{ 's' if eleves|length > 1 else '' }} par nom (Bubble Sort)
+        </div>
+    </div>
+    <a href="{{ url_for('eleves.nouveau') }}" class="btn-primary">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+        </svg>
+        Nouvel élève
+    </a>
+</div>
+
+<!-- Barre de recherche + filtre archives -->
+<div class="card" style="padding:16px 20px;margin-bottom:20px">
+    <form method="GET" action="{{ url_for('eleves.liste') }}" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+        <div style="position:relative;flex:1;min-width:220px">
+            <svg style="position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--text-muted);pointer-events:none"
+                 width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+            </svg>
+            <input type="text" name="q" value="{{ terme }}" placeholder="Rechercher par nom, prénom ou niveau…"
+                   class="form-control" style="padding-left:38px">
+        </div>
+        <label style="display:flex;align-items:center;gap:8px;font-size:.875rem;color:var(--text-primary);cursor:pointer;white-space:nowrap">
+            <input type="checkbox" name="archives" value="1" {% if inclure_archives %}checked{% endif %}
+                   style="width:16px;height:16px;accent-color:var(--primary)">
+            Inclure les archives
+        </label>
+        <button type="submit" class="btn-secondary btn-sm">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+            </svg>
+            Rechercher
+        </button>
+        {% if terme %}
+        <a href="{{ url_for('eleves.liste') }}" class="btn-secondary btn-sm">Effacer</a>
+        {% endif %}
+    </form>
+</div>
+
+<!-- Tableau des élèves -->
+<div class="card" style="padding:0">
+    <div class="card-header" style="padding:16px 20px">
+        <div class="card-title">
+            {% if terme %}
+                Résultats pour "{{ terme }}"
+            {% else %}
+                Tous les élèves
+            {% endif %}
+        </div>
+        {% if terme %}
+        <span class="badge badge-primary">{{ eleves|length }} résultat{{ 's' if eleves|length > 1 else '' }}</span>
+        {% endif %}
+    </div>
+
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th>Élève</th>
+                <th>Niveau</th>
+                <th>Moyenne</th>
+                <th>Notes</th>
+                <th>Statut</th>
+                <th style="text-align:right">Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for e in eleves %}
+            <tr {% if not e.actif %}style="opacity:.6"{% endif %}>
+                <td>
+                    <div class="eleve-cell">
+                        <div class="table-avatar" style="background:
+                            {% if not e.actif %}#A1ACB8
+                            {% elif e._moyenne_cache >= 14 %}#696CFF
+                            {% elif e._moyenne_cache >= 10 %}#FFAB00
+                            {% else %}#FF3E1D{% endif %}">
+                            {{ e.prenom[0] }}{{ e.nom[0] }}
+                        </div>
+                        <div>
+                            <div class="eleve-name">{{ e.prenom }} {{ e.nom }}</div>
+                            {% if not e.actif %}
+                            <div class="text-xs text-muted" style="margin-top:1px">Archivé</div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </td>
+                <td><span class="badge badge-neutral">{{ e.niveau }}</span></td>
+                <td>
+                    {% if e._moyenne_cache %}
+                        <span class="moyenne-chip
+                            {% if e._moyenne_cache < 10 %}moyenne-danger
+                            {% elif e._moyenne_cache < 12 %}moyenne-warning
+                            {% else %}moyenne-ok{% endif %}">
+                            {{ "%.1f"|format(e._moyenne_cache) }}/20
+                        </span>
+                    {% else %}
+                        <span class="text-muted">—</span>
+                    {% endif %}
+                </td>
+                <td class="text-muted text-sm">{{ e._nb_notes_cache }}</td>
+                <td>
+                    {% if not e.actif %}
+                        <span class="badge badge-neutral">Archivé</span>
+                    {% elif e._nb_notes_cache == 0 %}
+                        <span class="badge badge-neutral">Aucune note</span>
+                    {% elif e._moyenne_cache >= 14 %}
+                        <span class="badge badge-success">Excellent</span>
+                    {% elif e._moyenne_cache >= 10 %}
+                        <span class="badge badge-primary">En cours</span>
+                    {% else %}
+                        <span class="badge badge-danger">Difficulté</span>
+                    {% endif %}
+                </td>
+                <td style="text-align:right">
+                    <div style="display:flex;gap:8px;justify-content:flex-end">
+                        <a href="{{ url_for('eleves.detail', id=e.id) }}" class="btn-secondary btn-sm">
+                            Voir
+                        </a>
+                        {% if e.actif %}
+                        <a href="{{ url_for('notes.saisir') }}?eleve={{ e.id }}" class="btn-primary btn-sm">+ Note</a>
+                        <form method="POST" action="{{ url_for('eleves.archiver', id=e.id) }}" style="display:inline"
+                              id="form-arch-{{ e.id }}"
+                              onsubmit="event.preventDefault(); showArchiveModal(this, '{{ e.prenom }} {{ e.nom }}')">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit" class="btn-secondary btn-sm" title="Archiver">
+                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <polyline points="21 8 21 21 3 21 3 8"/><rect x="1" y="3" width="22" height="5"/>
+                                    <line x1="10" y1="12" x2="14" y2="12"/>
+                                </svg>
+                            </button>
+                        </form>
+                        {% else %}
+                        <form method="POST" action="{{ url_for('eleves.reactiver', id=e.id) }}" style="display:inline">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit" class="btn-primary btn-sm">Réactiver</button>
+                        </form>
+                        {% endif %}
+                    </div>
+                </td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="6" style="text-align:center;padding:3rem;color:var(--text-muted)">
+                    {% if terme %}
+                        Aucun élève ne correspond à "{{ terme }}".
+                    {% else %}
+                        Aucun élève actif.
+                        <a href="{{ url_for('eleves.nouveau') }}" class="link-primary" style="margin-left:6px">Ajouter le premier élève →</a>
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+{% endblock %}

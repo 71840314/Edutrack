@@ -1,0 +1,437 @@
+{% extends 'base.html' %}
+{% block title %}Tableau de bord{% endblock %}
+
+{% block content %}
+
+<!-- ── Bannière de bienvenue ─────────────────────────────────────────────── -->
+<div class="welcome-banner">
+    <div class="welcome-text">
+        <div class="welcome-greeting">Bonjour, M. X</div>
+        <div class="welcome-subtitle">{{ date_fr }} &nbsp;•&nbsp; Application locale — données privées</div>
+        <a href="{{ url_for('notes.saisir') }}" class="btn-primary"
+           style="background:rgba(255,255,255,.2);box-shadow:none;border:1.5px solid rgba(255,255,255,.5);backdrop-filter:blur(6px)">
+            + Saisir une note
+        </a>
+    </div>
+    <div class="welcome-emoji">
+        <svg width="52" height="52" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,.85)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/>
+            <line x1="6" y1="20" x2="6" y2="14"/>
+        </svg>
+    </div>
+</div>
+
+<!-- ── Bannière alerte SC-4 ──────────────────────────────────────────────── -->
+{% if en_difficulte %}
+<div class="alert-banner">
+    <div class="alert-icon-wrap"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--danger)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+            <line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
+        </svg></div>
+    <div>
+        <div class="alert-title">
+            {{ en_difficulte|length }} élève{{ 's nécessitent' if en_difficulte|length > 1 else ' nécessite' }} votre attention
+        </div>
+        <div class="alert-body">
+            {% for e in en_difficulte %}
+                <strong>{{ e.prenom }} {{ e.nom }}</strong>
+                ({{ e.get_label() }}) —
+                {% for r in e.raisons %}{{ r }}{% if not loop.last %} ; {% endif %}{% endfor %}
+                {% if not loop.last %}<br>{% endif %}
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- ── Bannière élèves inactifs SC-19 ────────────────────────────────────── -->
+{% if eleves_inactifs %}
+<div class="alert-banner" style="background:var(--warning-bg);border-color:#FDE68A;border-left-color:var(--warning);margin-bottom:16px">
+    <div class="alert-icon-wrap" style="background:var(--warning-bg)">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--warning)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
+        </svg>
+    </div>
+    <div>
+        <div class="alert-title" style="color:var(--warning-text)">
+            {{ eleves_inactifs|length }} eleve{{ 's sans note' if eleves_inactifs|length > 1 else ' sans note' }} depuis plus de {{ seuil_inactif }} jours
+        </div>
+        <div class="alert-body" style="color:var(--warning-text)">
+            {% for e in eleves_inactifs %}
+                <strong>{{ e.prenom }} {{ e.nom }}</strong>
+                {% if not loop.last %}&nbsp;&bull;&nbsp;{% endif %}
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- ── KPI Cards ─────────────────────────────────────────────────────────── -->
+<div class="kpi-grid">
+
+    <div class="kpi-card kpi-card-success">
+        <div class="kpi-icon kpi-icon-success">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--success)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+                <circle cx="9" cy="7" r="4"/>
+                <path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>
+            </svg>
+        </div>
+        <div class="kpi-body">
+            <div class="kpi-value">{{ nb_actifs }}</div>
+            <div class="kpi-label">Élèves actifs</div>
+        </div>
+    </div>
+
+    <div class="kpi-card kpi-card-danger">
+        <div class="kpi-icon kpi-icon-danger">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--danger)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+                <line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
+            </svg>
+        </div>
+        <div class="kpi-body">
+            <div class="kpi-value" {% if en_difficulte %}style="color:var(--danger)"{% endif %}>
+                {{ en_difficulte|length }}
+            </div>
+            <div class="kpi-label">En difficulté</div>
+            {% if en_difficulte %}
+            <div class="kpi-trend trend-down">Nécessite attention</div>
+            {% else %}
+            <div class="kpi-trend trend-up">Aucune alerte</div>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="kpi-card kpi-card-warning">
+        <div class="kpi-icon kpi-icon-warning">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--warning-text)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="21 8 21 21 3 21 3 8"/><rect x="1" y="3" width="22" height="5"/>
+                <line x1="10" y1="12" x2="14" y2="12"/>
+            </svg>
+        </div>
+        <div class="kpi-body">
+            <div class="kpi-value">{{ nb_archives }}</div>
+            <div class="kpi-label">Archivés</div>
+            <div class="kpi-trend trend-flat">Réactivables à tout moment</div>
+        </div>
+    </div>
+
+    <div class="kpi-card kpi-card-accent">
+        <div class="kpi-icon kpi-icon-primary">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--success-text)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
+                <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
+            </svg>
+        </div>
+        <div class="kpi-body">
+            <div class="kpi-value">{{ nb_notes }}</div>
+            <div class="kpi-label">Notes saisies</div>
+            <div class="kpi-trend trend-flat">Total cumulé</div>
+        </div>
+    </div>
+
+</div>
+
+<!-- ── Grille principale ──────────────────────────────────────────────────── -->
+<div class="dashboard-grid">
+
+    <!-- Graphique ligne/aire tendance mensuelle (SC-3) -->
+    <div class="card">
+        <div class="card-header">
+            <div>
+                <div class="card-title">Tendance des moyennes</div>
+                <div class="card-subtitle">Évolution mois par mois — classe + élèves en difficulté</div>
+            </div>
+            <span class="badge badge-primary">SC-3</span>
+        </div>
+        <canvas id="chartTendance" style="max-height:230px"></canvas>
+
+        <!-- légende -->
+        <div class="chart-legend">
+            <div class="chart-legend-item">
+                <span class="chart-legend-line" style="background:#696CFF"></span>
+                Moyenne classe
+            </div>
+            {% for e in en_difficulte[:2] %}
+            <div class="chart-legend-item">
+                <span class="chart-legend-line" style="background:{{ '#FF3E1D' if loop.first else '#FFAB00' }};border-top:2px dashed {{ '#FF3E1D' if loop.first else '#FFAB00' }}"></span>
+                {{ e.prenom }} {{ e.nom }}
+            </div>
+            {% endfor %}
+            <div class="chart-legend-item" style="margin-left:auto">
+                <span class="chart-legend-dash" style="border-top:2px dashed rgba(255,62,29,.4)"></span>
+                Seuil 10/20
+            </div>
+        </div>
+    </div>
+
+    <!-- Tableau statut élèves (SC-5) -->
+    <div class="card">
+        <div class="card-header">
+            <div>
+                <div class="card-title">Statut de tous les élèves</div>
+                <div class="card-subtitle">{{ eleves|length }} élève{{ 's' if eleves|length > 1 else '' }} — triés par nom (Bubble Sort)</div>
+            </div>
+            <span class="badge badge-primary">SC-5</span>
+        </div>
+
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Élève</th>
+                    <th>Niveau</th>
+                    <th>Moy.</th>
+                    <th>Statut</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for eleve in eleves %}
+                {% set is_diff = eleve.id in ids_difficulte %}
+                <tr {% if is_diff %}class="row-alerte"{% endif %}>
+                    <td>
+                        <a href="{{ url_for('eleves.detail', id=eleve.id) }}" class="eleve-link" style="text-decoration:none">
+                            <div class="eleve-cell">
+                                <div class="table-avatar" style="background:
+                                    {% if is_diff %}var(--danger)
+                                    {% elif eleve._moyenne_cache >= 14 %}#696CFF
+                                    {% elif eleve._moyenne_cache >= 10 %}#FFAB00
+                                    {% else %}#71DD37{% endif %}">
+                                    {{ eleve.prenom[0] }}{{ eleve.nom[0] }}
+                                </div>
+                                <div>
+                                    <div class="eleve-name">{{ eleve.prenom }} {{ eleve.nom }}</div>
+                                    <div class="text-xs text-muted" style="margin-top:1px">
+                                        {% if eleve._derniere_note_cache %}
+                                            Dernière note : {{ "%.1f"|format(eleve._derniere_note_cache.valeur) }}/20 &middot; {{ eleve._derniere_note_cache.date | date_fr }}
+                                        {% else %}
+                                            Aucune note
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                        </a>
+                    </td>
+                    <td>
+                        <span class="badge badge-neutral">{{ eleve.niveau }}</span>
+                    </td>
+                    <td>
+                        {% if eleve._moyenne_cache %}
+                            <span class="moyenne-chip
+                                {% if eleve._moyenne_cache < 10 %}moyenne-danger
+                                {% elif eleve._moyenne_cache < 12 %}moyenne-warning
+                                {% else %}moyenne-ok{% endif %}">
+                                {{ "%.1f"|format(eleve._moyenne_cache) }}/20
+                            </span>
+                            <div class="progress-bar-wrap" style="width:80px;margin-top:5px">
+                                <div class="progress-bar
+                                    {% if eleve._moyenne_cache < 10 %}progress-danger
+                                    {% elif eleve._moyenne_cache < 12 %}progress-warning
+                                    {% else %}progress-success{% endif %}"
+                                    style="width:{{ (eleve._moyenne_cache / 20 * 100)|int }}%">
+                                </div>
+                            </div>
+                        {% else %}
+                            <span class="text-muted">—</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if is_diff %}
+                            {% set ediff = en_difficulte | selectattr('id', 'equalto', eleve.id) | first | default(none) %}
+                            {% if ediff and ediff.get_badge() == 'danger' %}
+                                <span class="badge badge-danger">Alerte</span>
+                            {% else %}
+                                <span class="badge badge-warning">A surveiller</span>
+                            {% endif %}
+                        {% elif eleve._nb_notes_cache == 0 %}
+                            <span class="badge badge-neutral">Aucune note</span>
+                        {% else %}
+                            <span class="badge badge-success">En progression</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="5" style="text-align:center;padding:2rem;color:var(--text-muted)">
+                        Aucun élève actif. <a href="{{ url_for('eleves.nouveau') }}" class="link-primary">Ajouter un élève →</a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        <div style="margin-top:14px;display:flex;justify-content:flex-end">
+            <a href="{{ url_for('eleves.liste') }}" class="link-primary text-sm">Voir tous les élèves →</a>
+        </div>
+    </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// ── Données de tendance mensuelle injectées par Jinja2 (SC-7 hors-ligne) ────
+Chart.defaults.font.family = "'Inter', -apple-system, sans-serif";
+Chart.defaults.color = '#A1ACB8';
+
+var labelsM   = {{ tendance.labels | tojson }};
+var moyClasse = {{ tendance.moyennes_classe | tojson }};
+var nbNotes   = {{ tendance.nb_notes | tojson }};
+var elevesObj = {{ tendance_eleves | tojson if tendance_eleves else '{}' }};
+
+// ── Palette de couleurs pour les élèves en difficulté ────────────────────────
+var COULEURS = ['#FF3E1D', '#FFAB00', '#03C3EC'];
+
+// ── Datasets ─────────────────────────────────────────────────────────────────
+var datasets = [];
+
+// Dataset 1 — Moyenne de la classe (ligne + aire dégradée)
+datasets.push({
+    label: 'Moyenne classe',
+    data: moyClasse,
+    borderColor: '#696CFF',
+    backgroundColor: function(context) {
+        var chart = context.chart;
+        var ca = chart.chartArea;
+        if (!ca) return 'rgba(105,108,255,.08)';
+        var g = chart.ctx.createLinearGradient(0, ca.top, 0, ca.bottom);
+        g.addColorStop(0, 'rgba(105,108,255,.22)');
+        g.addColorStop(1, 'rgba(105,108,255,.02)');
+        return g;
+    },
+    borderWidth: 2.5,
+    pointRadius: 5,
+    pointHoverRadius: 8,
+    pointBackgroundColor: '#696CFF',
+    pointBorderColor: '#fff',
+    pointBorderWidth: 2.5,
+    fill: true,
+    tension: 0.42,
+    order: 10
+});
+
+// Datasets 2+ — Élèves en difficulté (tirets colorés)
+if (elevesObj && elevesObj.eleves) {
+    var i = 0;
+    var labels2 = elevesObj.labels || [];
+    Object.keys(elevesObj.eleves).forEach(function(eid) {
+        var info = elevesObj.eleves[eid];
+        var couleur = COULEURS[i] || '#aaa';
+
+        // Réindexer les données de l'élève sur les mêmes labels que la classe
+        var dataRemap = labelsM.map(function(lbl) {
+            var idx2 = labels2.indexOf(
+                // Convertit 'YYYY-MM' vers le même format si différent
+                labels2.find(function(l) { return l === lbl || lbl.indexOf(l) >= 0; })
+                || lbl
+            );
+            return (idx2 >= 0 && info.data[idx2] !== undefined) ? info.data[idx2] : null;
+        });
+
+        datasets.push({
+            label: info.label,
+            data: info.data,
+            borderColor: couleur,
+            backgroundColor: 'transparent',
+            borderWidth: 2,
+            borderDash: [6, 3],
+            pointRadius: 4,
+            pointHoverRadius: 7,
+            pointBackgroundColor: couleur,
+            pointBorderColor: '#fff',
+            pointBorderWidth: 2,
+            fill: false,
+            tension: 0.35,
+            spanGaps: true,
+            order: i + 1
+        });
+        i++;
+    });
+}
+
+// Dataset seuil alerte — ligne horizontale pointillée rouge à 10/20
+datasets.push({
+    label: 'Seuil alerte (10/20)',
+    data: labelsM.map(function() { return 10; }),
+    borderColor: 'rgba(255,62,29,.4)',
+    backgroundColor: 'transparent',
+    borderWidth: 1.5,
+    borderDash: [4, 4],
+    pointRadius: 0,
+    fill: false,
+    tension: 0,
+    order: 0
+});
+
+// ── Rendu ────────────────────────────────────────────────────────────────────
+var canvasEl = document.getElementById('chartTendance');
+
+if (canvasEl && labelsM.length > 0) {
+    new Chart(canvasEl, {
+        type: 'line',
+        data: { labels: labelsM, datasets: datasets },
+        options: {
+            responsive: true,
+            maintainAspectRatio: true,
+            interaction: { mode: 'index', intersect: false },
+            plugins: {
+                legend: { display: false },
+                tooltip: {
+                    backgroundColor: '#1e293b',
+                    titleColor: '#f8fafc',
+                    bodyColor: 'rgba(248,250,252,.82)',
+                    padding: 12,
+                    cornerRadius: 10,
+                    boxPadding: 5,
+                    callbacks: {
+                        title: function(items) {
+                            return items[0].label;
+                        },
+                        label: function(item) {
+                            if (item.dataset.label === 'Seuil alerte (10/20)') return null;
+                            var v = item.raw;
+                            if (v === null || v === undefined) {
+                                return '  ' + item.dataset.label + ' — aucune note';
+                            }
+                            return '  ' + item.dataset.label + ' : ' + v.toFixed(1) + '/20';
+                        },
+                        afterBody: function(items) {
+                            var idx = items[0].dataIndex;
+                            var n = nbNotes[idx];
+                            if (n !== undefined) {
+                                return ['', '  ' + n + ' note' + (n > 1 ? 's' : '') + ' ce mois'];
+                            }
+                            return [];
+                        }
+                    }
+                }
+            },
+            scales: {
+                y: {
+                    min: 0, max: 20,
+                    ticks: {
+                        stepSize: 5,
+                        callback: function(v) { return v + '/20'; },
+                        font: { size: 11 }
+                    },
+                    grid: { color: 'rgba(0,0,0,.04)' },
+                    border: { display: false }
+                },
+                x: {
+                    grid: { display: false },
+                    ticks: { font: { size: 11 } },
+                    border: { display: false }
+                }
+            },
+            animation: { duration: 900, easing: 'easeInOutQuart' }
+        }
+    });
+} else if (canvasEl) {
+    canvasEl.style.display = 'none';
+    var msg = document.createElement('p');
+    msg.style.cssText = 'text-align:center;color:var(--text-muted);padding:2.5rem;font-size:.875rem';
+    msg.textContent = 'Aucune donnée \u2014 saisissez des notes pour voir la tendance mensuelle.';
+    canvasEl.parentNode.appendChild(msg);
+}
+</script>
+{% endblock %}
