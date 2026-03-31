@@ -307,7 +307,7 @@
             <div class="chart-bars-area">
                 {% for n in notes_tri %}
                 <div class="chart-bar-item"
-                     style="height:{{ (n.valeur / 20 * 100)|int }}%;background:{% if n.valeur < 10 %}#E53E3E{% elif n.valeur < 12 %}#D69E2E{% else %}{{ m.couleur }}{% endif %}">
+                     style="height:{{ (n.valeur / 20 * 52)|int }}px;background:{% if n.valeur < 10 %}#E53E3E{% elif n.valeur < 12 %}#D69E2E{% else %}{{ m.couleur }}{% endif %}">
                 </div>
                 {% endfor %}
             </div>
