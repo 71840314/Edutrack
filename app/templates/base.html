@@ -165,36 +165,49 @@
 
         <!-- Footer : version + toggle thème -->
         <div class="sidebar-footer">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>
-            </svg>
-            <span class="sidebar-footer-text">EduTrack v1.0</span>
-            <a href="{{ url_for('auth.logout') }}" class="btn-secondary btn-sm" style="margin-top:8px;width:100%;justify-content:center">Deconnexion</a>
-
-            <!-- dark / light toggle -->
-            <button class="theme-toggle-btn" id="theme-toggle" title="Changer le thème">
-                <!-- soleil (mode clair) -->
-                <svg class="icon-sun" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <circle cx="12" cy="12" r="5"/>
-                    <line x1="12" y1="1"  x2="12" y2="3"/>
-                    <line x1="12" y1="21" x2="12" y2="23"/>
-                    <line x1="4.22" y1="4.22"   x2="5.64"  y2="5.64"/>
-                    <line x1="18.36" y1="18.36"  x2="19.78" y2="19.78"/>
-                    <line x1="1" y1="12" x2="3"  y2="12"/>
-                    <line x1="21" y1="12" x2="23" y2="12"/>
-                    <line x1="4.22" y1="19.78"  x2="5.64"  y2="18.36"/>
-                    <line x1="18.36" y1="5.64"  x2="19.78" y2="4.22"/>
+            <div class="sidebar-footer-top">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>
                 </svg>
-                <!-- lune (mode sombre) -->
-                <svg class="icon-moon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
-                </svg>
-            </button>
+                <span class="sidebar-footer-text">EduTrack v1.0</span>
+                <!-- dark / light toggle -->
+                <button class="theme-toggle-btn" id="theme-toggle" title="Changer le thème">
+                    <svg class="icon-sun" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="5"/>
+                        <line x1="12" y1="1"  x2="12" y2="3"/>
+                        <line x1="12" y1="21" x2="12" y2="23"/>
+                        <line x1="4.22" y1="4.22"   x2="5.64"  y2="5.64"/>
+                        <line x1="18.36" y1="18.36"  x2="19.78" y2="19.78"/>
+                        <line x1="1" y1="12" x2="3"  y2="12"/>
+                        <line x1="21" y1="12" x2="23" y2="12"/>
+                        <line x1="4.22" y1="19.78"  x2="5.64"  y2="18.36"/>
+                        <line x1="18.36" y1="5.64"  x2="19.78" y2="4.22"/>
+                    </svg>
+                    <svg class="icon-moon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+                    </svg>
+                </button>
+            </div>
+            <a href="{{ url_for('auth.logout') }}" class="btn-secondary btn-sm sidebar-logout">Deconnexion</a>
         </div>
     </aside>
 
     <!-- ════ CONTENU PRINCIPAL ═════════════════════════════════════════════ -->
     <main class="main-content">
+
+        <!-- ── Barre de recherche globale SC-11 ──────────────────────────── -->
+        <div style="position:relative;max-width:420px;margin-bottom:20px" id="global-search-wrap">
+            <svg style="position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--text-muted);pointer-events:none;z-index:1"
+                 width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+            </svg>
+            <input type="text" id="global-search-input" placeholder="Rechercher un élève…"
+                   autocomplete="off"
+                   class="form-control" style="padding-left:38px;padding-right:12px">
+            <div id="global-search-results"
+                 style="display:none;position:absolute;top:calc(100% + 4px);left:0;right:0;background:var(--bg-card);border:1px solid var(--border);border-radius:var(--card-radius);box-shadow:var(--card-shadow-lg);z-index:999;max-height:320px;overflow-y:auto">
+            </div>
+        </div>
 
         {% with messages = get_flashed_messages(with_categories=true) %}
             {% if messages %}
