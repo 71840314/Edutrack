@@ -68,10 +68,10 @@
 
   --text-primary:   #F1F5F9;
   --text-heading:   #F8FAFC;
-  --text-secondary: #94A3B8;
-  --text-muted:     #64748B;
-  --border:         #1E293B;
-  --border-strong:  #334155;
+  --text-secondary: #CBD5E1;
+  --text-muted:     #94A3B8;
+  --border:         #2D3E55;
+  --border-strong:  #3E536E;
   --bg-body:        #0F172A;
   --bg-card:        #1E293B;
   --bg-hover:       #263548;
@@ -797,7 +797,7 @@ html:not([data-theme])   .icon-moon { display: none; }
 .badge-danger   { background: var(--danger-bg);  color: var(--danger);  }
 .badge-warning  { background: var(--warning-bg); color: var(--warning); }
 .badge-success  { background: var(--success-bg); color: var(--success); }
-.badge-neutral  { background: var(--bg-hover);   color: var(--text-muted); }
+.badge-neutral  { background: var(--bg-hover);   color: var(--text-secondary); }
 .badge-primary  { background: var(--primary-light); color: var(--primary); }
 .badge-info     { background: var(--info-bg);    color: var(--info); }
 
