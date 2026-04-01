@@ -68,8 +68,8 @@
 
   --text-primary:   #F1F5F9;
   --text-heading:   #F8FAFC;
-  --text-secondary: #CBD5E1;
-  --text-muted:     #94A3B8;
+  --text-secondary: #E2E8F0;
+  --text-muted:     #B0BCC9;
   --border:         #2D3E55;
   --border-strong:  #3E536E;
   --bg-body:        #0F172A;
@@ -1028,7 +1028,7 @@ select.form-control { cursor: pointer; }
 .student-row:last-child { border-bottom: none; }
 .student-info { flex: 1; min-width: 0; }
 .student-name { font-weight: 500; font-size: 13px; color: var(--text-heading); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.student-meta { font-size: 12px; color: var(--text-muted); margin-top: 1px; }
+.student-meta { font-size: 12px; color: var(--text-secondary); margin-top: 1px; }
 
 /* ════════════════════════════════════════════════════════════════════════════
    PROGRESS BAR
