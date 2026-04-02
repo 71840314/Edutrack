@@ -3,271 +3,267 @@
 <head>
     <meta charset="UTF-8">
     <style>
-        * { box-sizing: border-box; margin: 0; padding: 0; }
+/* xhtml2pdf — pas de flex/grid, tout en table ou block */
 
-        body {
-            font-family: Arial, Helvetica, sans-serif;
-            font-size: 10pt;
-            color: #2D3748;
-            background: #fff;
-        }
+* { box-sizing: border-box; margin: 0; padding: 0; }
 
-        /* ── En-tête ─────────────────────────────────────── */
-        .header {
-            background: linear-gradient(135deg, #696CFF 0%, #9B55FE 100%);
-            color: #fff;
-            padding: 22px 28px 18px;
-            margin-bottom: 0;
-        }
+body {
+    font-family: Helvetica, Arial, sans-serif;
+    font-size: 10pt;
+    color: #1A1A2E;
+    background: #FFFFFF;
+}
 
-        .header-top {
-            display: flex;
-            justify-content: space-between;
-            align-items: flex-start;
-        }
+/* ── En-tête ─────────────────────────────────────── */
+.header {
+    background: #0F172A;
+    padding: 0;
+    margin-bottom: 0;
+}
 
-        .header-logo {
-            font-size: 14pt;
-            font-weight: 700;
-            letter-spacing: -.3px;
-        }
+.header-inner {
+    padding: 20px 28px 16px;
+}
 
-        .header-sub {
-            font-size: 8.5pt;
-            opacity: .8;
-            margin-top: 2px;
-        }
+.header-brand { font-size: 16pt; font-weight: 700; color: #FFFFFF; letter-spacing: -0.3px; }
+.header-sub   { font-size: 8.5pt; color: #94A3B8; margin-top: 2px; }
+.header-date  { font-size: 8.5pt; color: #94A3B8; text-align: right; }
 
-        .header-right { text-align: right; }
+.header-divider {
+    border: none;
+    border-top: 1px solid #1E293B;
+    margin: 14px 0 14px;
+}
 
-        .header-date {
-            font-size: 8pt;
-            opacity: .75;
-        }
+/* Layout en-tête eleve : table pour xhtml2pdf */
+.header-eleve-table { width: 100%; border-collapse: collapse; }
+.header-eleve-table td { vertical-align: middle; padding: 0; }
 
-        .header-eleve {
-            margin-top: 14px;
-            border-top: 1px solid rgba(255,255,255,.3);
-            padding-top: 12px;
-            display: flex;
-            justify-content: space-between;
-            align-items: flex-end;
-        }
+.eleve-name { font-size: 18pt; font-weight: 700; color: #FFFFFF; }
+.eleve-meta { font-size: 9pt; color: #94A3B8; margin-top: 5px; }
 
-        .eleve-name { font-size: 16pt; font-weight: 700; }
-        .eleve-meta { font-size: 9pt; opacity: .85; margin-top: 3px; }
+/* Badge moyenne — fond blanc sur fond sombre */
+.moy-badge {
+    background: #FFFFFF;
+    border-radius: 8px;
+    padding: 10px 18px;
+    text-align: center;
+    width: 120px;
+}
+.moy-badge-label { font-size: 7.5pt; text-transform: uppercase; color: #64748B; font-weight: 700; letter-spacing: 0.5px; }
+.moy-badge-value { font-size: 24pt; font-weight: 700; color: #0F172A; line-height: 1.1; }
+.moy-badge-value-danger  { color: #DC2626; }
+.moy-badge-value-warning { color: #D97706; }
+.moy-badge-value-ok      { color: #16A34A; }
+.moy-badge-sub   { font-size: 8pt; color: #64748B; margin-top: 2px; }
 
-        .moy-badge {
-            background: rgba(255,255,255,.2);
-            border: 1.5px solid rgba(255,255,255,.5);
-            border-radius: 10px;
-            padding: 8px 16px;
-            text-align: center;
-        }
+/* ── Barre de résumé ─────────────────────────────── */
+.status-bar {
+    background: #F8FAFC;
+    border-bottom: 2px solid #E2E8F0;
+    padding: 10px 28px;
+}
+.status-bar-table { width: 100%; border-collapse: collapse; }
+.status-bar-table td { padding: 0 16px 0 0; vertical-align: middle; }
+.status-bar-label { font-size: 9pt; color: #64748B; }
+.status-bar-value { font-size: 9pt; font-weight: 700; color: #1A1A2E; }
 
-        .moy-label { font-size: 7.5pt; opacity: .85; text-transform: uppercase; letter-spacing: 0.5pt; }
-        .moy-value { font-size: 20pt; font-weight: 700; line-height: 1.1; }
+/* ── Corps ───────────────────────────────────────── */
+.body { padding: 18px 28px; }
 
-        /* ── Body ────────────────────────────────────────── */
-        .body { padding: 20px 28px; }
+/* ── Section matière ─────────────────────────────── */
+.matiere-section { margin-bottom: 24px; }
 
-        /* ── Section matière ─────────────────────────────── */
-        .matiere-section { margin-bottom: 18px; }
+.matiere-header-table {
+    width: 100%;
+    border-collapse: collapse;
+    background: #F1F5F9;
+    border-left: 4px solid #0F172A;
+}
+.matiere-header-table td { padding: 9px 12px; vertical-align: middle; }
+.matiere-nom   { font-size: 12pt; font-weight: 700; color: #0F172A; }
 
-        .matiere-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            border-left: 4px solid var(--couleur, #696CFF);
-            padding: 6px 10px;
-            background: #F8FAFC;
-            margin-bottom: 6px;
-        }
+/* badges stats matière */
+.stat-badge {
+    display: inline-block;
+    padding: 3px 9px;
+    border-radius: 5px;
+    text-align: center;
+}
+.stat-label { font-size: 7.5pt; font-weight: 700; text-transform: uppercase; color: #94A3B8; display: block; letter-spacing: 0.3px; }
+.stat-value { font-size: 10.5pt; font-weight: 700; display: block; }
 
-        .matiere-nom { font-size: 10.5pt; font-weight: 700; color: #233446; }
+.badge-neutral-s { background: #0F172A; }
+.badge-neutral-s .stat-value { color: #FFFFFF; }
+.badge-neutral-s .stat-label { color: #94A3B8; }
 
-        .matiere-stats { display: flex; gap: 16px; align-items: center; }
-        .stat-item { text-align: right; }
-        .stat-label { font-size: 7pt; color: #718096; text-transform: uppercase; letter-spacing: 0.4pt; }
-        .stat-value { font-size: 11pt; font-weight: 700; }
+.badge-danger-s  { background: #7F1D1D; }
+.badge-danger-s  .stat-value, .badge-danger-s  .stat-label { color: #FFFFFF; }
+.badge-warning-s { background: #78350F; }
+.badge-warning-s .stat-value, .badge-warning-s .stat-label { color: #FFFFFF; }
+.badge-ok-s      { background: #14532D; }
+.badge-ok-s      .stat-value, .badge-ok-s      .stat-label { color: #FFFFFF; }
 
-        .stat-danger  { color: #E53E3E; }
-        .stat-warning { color: #D69E2E; }
-        .stat-ok      { color: #38A169; }
+.tendance-badge {
+    display: inline-block;
+    padding: 4px 10px;
+    border-radius: 10px;
+    font-size: 8.5pt;
+    font-weight: 700;
+}
+.tendance-hausse { background: #14532D; color: #FFFFFF; }
+.tendance-baisse { background: #7F1D1D; color: #FFFFFF; }
+.tendance-stable { background: #1E293B; color: #FFFFFF; }
 
-        /* ── Table notes ─────────────────────────────────── */
-        table { width: 100%; border-collapse: collapse; margin-bottom: 4px; }
+/* ── Graphique barres ────────────────────────────── */
+.chart-wrap {
+    border: 1px solid #E2E8F0;
+    border-top: none;
+    border-radius: 0 0 4px 4px;
+    padding: 8px 10px 6px;
+    background: #F8FAFC;
+    margin-bottom: 1px;
+}
+.chart-title { font-size: 8pt; color: #94A3B8; text-transform: uppercase; margin-bottom: 5px; letter-spacing: 0.5px; }
+.chart-bars-table { width: 100%; border-collapse: collapse; border-bottom: 1px solid #CBD5E1; }
+.chart-bars-table td { padding: 0 2px; vertical-align: bottom; height: 48px; }
+.chart-bar-inner { border-radius: 2px 2px 0 0; width: 100%; }
+.chart-dates-table { width: 100%; border-collapse: collapse; margin-top: 3px; }
+.chart-dates-table td { font-size: 7pt; color: #94A3B8; text-align: center; padding: 0 2px; }
 
-        th {
-            background: #F1F5F9;
-            font-size: 7.5pt;
-            font-weight: 700;
-            text-transform: uppercase;
-            letter-spacing: 0.5pt;
-            color: #718096;
-            padding: 5px 8px;
-            border-bottom: 1px solid #E2E8F0;
-            text-align: left;
-        }
+/* ── Table notes ─────────────────────────────────── */
+table.notes-table { width: 100%; border-collapse: collapse; margin-bottom: 4px; }
 
-        td {
-            font-size: 9pt;
-            padding: 5px 8px;
-            border-bottom: 1px solid #F1F5F9;
-            color: #4A5568;
-        }
+table.notes-table th {
+    background: #F1F5F9;
+    font-size: 8.5pt;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: #475569;
+    padding: 7px 10px;
+    border-bottom: 2px solid #CBD5E1;
+    text-align: left;
+    letter-spacing: 0.3px;
+}
 
-        tr:last-child td { border-bottom: none; }
+table.notes-table td {
+    font-size: 9pt;
+    padding: 7px 10px;
+    border-bottom: 1px solid #F1F5F9;
+    color: #334155;
+    vertical-align: middle;
+}
 
-        .note-val {
-            font-weight: 700;
-            font-size: 10pt;
-        }
+table.notes-table tr:last-child td { border-bottom: none; }
+table.notes-table tr:nth-child(even) td { background: #F8FAFC; }
 
-        .note-danger  { color: #E53E3E; }
-        .note-warning { color: #D69E2E; }
-        .note-ok      { color: #38A169; }
+.note-pill {
+    display: inline-block;
+    padding: 2px 9px;
+    border-radius: 4px;
+    font-weight: 700;
+    font-size: 9.5pt;
+}
+.note-danger  { background: #7F1D1D; color: #FFFFFF; }
+.note-warning { background: #78350F; color: #FFFFFF; }
+.note-ok      { background: #14532D; color: #FFFFFF; }
 
-        /* ── Progress bar ────────────────────────────────── */
-        .progress-wrap {
-            background: #EDF2F7;
-            border-radius: 4px;
-            height: 5px;
-            width: 80px;
-            overflow: hidden;
-            display: inline-block;
-            vertical-align: middle;
-        }
+/* progress bar */
+.progress-wrap {
+    background: #E2E8F0;
+    border-radius: 4px;
+    height: 7px;
+    width: 80px;
+    overflow: hidden;
+    display: inline-block;
+    vertical-align: middle;
+}
+.progress-fill { height: 100%; border-radius: 4px; }
 
-        .progress-fill {
-            height: 100%;
-            border-radius: 4px;
-        }
+/* ── Commentaire ─────────────────────────────────── */
+.commentaire-box {
+    border: 1px solid #E2E8F0;
+    border-left: 4px solid #0F172A;
+    border-radius: 0 6px 6px 0;
+    padding: 12px 16px;
+    margin-top: 16px;
+    background: #F8FAFC;
+}
+.commentaire-label { font-size: 8.5pt; font-weight: 700; text-transform: uppercase; color: #475569; margin-bottom: 6px; letter-spacing: 0.5px; }
+.commentaire-text  { font-size: 10pt; color: #334155; line-height: 1.65; font-style: italic; }
 
-        /* ── Commentaire prof ────────────────────────────── */
-        .commentaire-box {
-            border: 1.5px solid #E2E8F0;
-            border-left: 4px solid #696CFF;
-            border-radius: 6px;
-            padding: 12px 16px;
-            margin-top: 16px;
-            background: #F8F8FF;
-        }
+/* ── Pied de page ────────────────────────────────── */
+.footer-table {
+    width: 100%;
+    border-collapse: collapse;
+    border-top: 1px solid #E2E8F0;
+    margin-top: 20px;
+    padding-top: 8px;
+}
+.footer-table td { font-size: 8.5pt; color: #94A3B8; padding-top: 8px; }
 
-        .commentaire-label {
-            font-size: 8pt;
-            font-weight: 700;
-            text-transform: uppercase;
-            letter-spacing: 0.5pt;
-            color: #696CFF;
-            margin-bottom: 6px;
-        }
-
-        .commentaire-text {
-            font-size: 9.5pt;
-            color: #4A5568;
-            line-height: 1.6;
-            font-style: italic;
-        }
-
-        /* ── Pied de page ────────────────────────────────── */
-        .footer {
-            margin-top: 20px;
-            padding-top: 10px;
-            border-top: 1px solid #E2E8F0;
-            display: flex;
-            justify-content: space-between;
-            font-size: 7.5pt;
-            color: #A0AEC0;
-        }
-
-        /* ── Graphique d'évolution ──────────────────────── */
-        .chart-wrap {
-            margin: 6px 0 10px;
-            border: 1px solid #E2E8F0;
-            border-radius: 4px;
-            padding: 8px 8px 4px;
-            background: #FAFBFC;
-        }
-
-        .chart-label-row {
-            display: flex;
-            justify-content: space-between;
-            font-size: 6.5pt;
-            color: #A0AEC0;
-            margin-bottom: 3px;
-        }
-
-        .chart-bars-area {
-            height: 52px;
-            display: flex;
-            align-items: flex-end;
-            gap: 3px;
-            border-bottom: 1px solid #CBD5E0;
-            position: relative;
-        }
-
-        .chart-bar-item {
-            flex: 1;
-            border-radius: 2px 2px 0 0;
-            min-width: 6px;
-        }
-
-        .chart-date-row {
-            display: flex;
-            gap: 3px;
-            margin-top: 2px;
-        }
-
-        .chart-date-item {
-            flex: 1;
-            font-size: 5.5pt;
-            color: #A0AEC0;
-            text-align: center;
-            min-width: 6px;
-            overflow: hidden;
-        }
-
-        /* ── Tendance badge ──────────────────────────────── */
-        .tendance-badge {
-            display: inline-block;
-            padding: 1px 7px;
-            border-radius: 12px;
-            font-size: 7.5pt;
-            font-weight: 600;
-        }
-
-        .tendance-hausse { background: #E8FCD4; color: #386E18; }
-        .tendance-baisse { background: #FFE4E0; color: #9E2112; }
-        .tendance-stable { background: #F0F2F5; color: #5B6B79; }
-
-        @page { margin: 1.5cm 1.5cm; size: A4 portrait; }
+@page { margin: 1.5cm 1.5cm; size: A4 portrait; }
     </style>
 </head>
 <body>
 
 <!-- En-tête -->
 <div class="header">
-    <div class="header-top">
-        <div>
-            <div class="header-logo">EduTrack</div>
-            <div class="header-sub">Suivi de progression — M. X, Professeur particulier</div>
-        </div>
-        <div class="header-right">
-            <div class="header-date">Généré le {{ date_generation }}</div>
-        </div>
-    </div>
+    <div class="header-inner">
+        <!-- Ligne logo / date -->
+        <table style="width:100%;border-collapse:collapse">
+            <tr>
+                <td style="vertical-align:top">
+                    <div class="header-brand">EduTrack</div>
+                    <div class="header-sub">Bulletin de suivi de progression — Confidentiel</div>
+                </td>
+                <td style="vertical-align:top;text-align:right">
+                    <div class="header-date">Généré le {{ date_generation }}</div>
+                </td>
+            </tr>
+        </table>
 
-    <div class="header-eleve">
-        <div>
-            <div class="eleve-name">{{ eleve.prenom }} {{ eleve.nom }}</div>
-            <div class="eleve-meta">{{ eleve.niveau }} &nbsp;·&nbsp; {{ periode }}</div>
-        </div>
-        <div class="moy-badge">
-            <div class="moy-label">Moy. générale</div>
-            <div class="moy-value">{{ "%.1f"|format(moyenne_generale) }}/20</div>
-        </div>
+        <hr class="header-divider">
+
+        <!-- Eleve + badge moyenne -->
+        <table class="header-eleve-table">
+            <tr>
+                <td>
+                    <div class="eleve-name">{{ eleve.prenom }} {{ eleve.nom }}</div>
+                    <div class="eleve-meta">{{ eleve.niveau }} &nbsp;·&nbsp; {{ periode }}</div>
+                </td>
+                <td style="text-align:right;width:140px">
+                    <div class="moy-badge">
+                        <div class="moy-badge-label">Moyenne générale</div>
+                        <div class="moy-badge-value {% if moyenne_generale < 10 %}moy-badge-value-danger{% elif moyenne_generale < 12 %}moy-badge-value-warning{% else %}moy-badge-value-ok{% endif %}">
+                            {{ "%.1f"|format(moyenne_generale) }}
+                        </div>
+                        <div class="moy-badge-sub">sur 20</div>
+                    </div>
+                </td>
+            </tr>
+        </table>
     </div>
+</div>
+
+<!-- Barre résumé -->
+<div class="status-bar">
+    <table class="status-bar-table">
+        <tr>
+            <td style="width:1%">
+                <span class="status-bar-label">Matières&nbsp;: </span>
+                <span class="status-bar-value">{{ matieres | length }}</span>
+            </td>
+            <td style="width:1%">
+                <span class="status-bar-label">Notes saisies&nbsp;: </span>
+                <span class="status-bar-value">{% set total = namespace(n=0) %}{% for m in matieres %}{% set total.n = total.n + m.notes|length %}{% endfor %}{{ total.n }}</span>
+            </td>
+            <td>
+                <span class="status-bar-label">Période&nbsp;: </span>
+                <span class="status-bar-value">{{ periode }}</span>
+            </td>
+        </tr>
+    </table>
 </div>
 
 <!-- Corps -->
@@ -275,51 +271,66 @@
 
     {% for m in matieres %}
     <div class="matiere-section">
-        <div class="matiere-header" style="--couleur: {{ m.couleur }}">
-            <div class="matiere-nom">{{ m.nom }}</div>
-            <div class="matiere-stats">
-                <div class="stat-item">
-                    <div class="stat-label">Notes</div>
-                    <div class="stat-value">{{ m.notes | length }}</div>
-                </div>
-                <div class="stat-item">
-                    <div class="stat-label">Moyenne</div>
-                    <div class="stat-value {% if m.moyenne < 10 %}stat-danger{% elif m.moyenne < 12 %}stat-warning{% else %}stat-ok{% endif %}">
-                        {{ "%.1f"|format(m.moyenne) }}/20
-                    </div>
-                </div>
-                <div class="stat-item">
-                    <span class="tendance-badge tendance-{{ m.progression }}">
-                        {% if m.progression == 'hausse' %}Hausse{% elif m.progression == 'baisse' %}Baisse{% else %}Stable{% endif %}
-                    </span>
-                </div>
-            </div>
-        </div>
 
-        <!-- Graphique d'évolution — SC-6 -->
+        <!-- En-tête matière -->
+        <table class="matiere-header-table">
+            <tr>
+                <td>
+                    <div class="matiere-nom">{{ m.nom }}</div>
+                </td>
+                <td style="text-align:right;white-space:nowrap">
+
+                    <div class="stat-badge badge-neutral-s" style="margin-right:5px">
+                        <span class="stat-label">Notes</span>
+                        <span class="stat-value">{{ m.notes | length }}</span>
+                    </div>
+
+                    {% if m.moyenne is not none %}
+                    <div class="stat-badge {% if m.moyenne < 10 %}badge-danger-s{% elif m.moyenne < 12 %}badge-warning-s{% else %}badge-ok-s{% endif %}" style="margin-right:5px">
+                        <span class="stat-label">Moyenne</span>
+                        <span class="stat-value">{{ "%.1f"|format(m.moyenne) }}/20</span>
+                    </div>
+                    {% endif %}
+
+                    <span class="tendance-badge tendance-{{ m.progression }}">
+                        {% if m.progression == 'hausse' %}▲ Hausse
+                        {% elif m.progression == 'baisse' %}▼ Baisse
+                        {% else %}● Stable{% endif %}
+                    </span>
+
+                </td>
+            </tr>
+        </table>
+
+        <!-- Graphique -->
         {% set notes_tri = m.notes | sort(attribute='date') %}
         {% if notes_tri | length > 0 %}
         <div class="chart-wrap">
-            <div class="chart-label-row">
-                <span>Évolution des notes — {{ m.nom }}</span>
-                <span>0 ─── 10/20 ─── 20</span>
-            </div>
-            <div class="chart-bars-area">
-                {% for n in notes_tri %}
-                <div class="chart-bar-item"
-                     style="height:{{ (n.valeur / 20 * 52)|int }}px;background:{% if n.valeur < 10 %}#E53E3E{% elif n.valeur < 12 %}#D69E2E{% else %}{{ m.couleur }}{% endif %}">
-                </div>
-                {% endfor %}
-            </div>
-            <div class="chart-date-row">
-                {% for n in notes_tri %}
-                <div class="chart-date-item">{{ n.date[5:] }}</div>
-                {% endfor %}
-            </div>
+            <div class="chart-title">Évolution des notes</div>
+            <table class="chart-bars-table">
+                <tr>
+                    {% for n in notes_tri %}
+                    <td style="padding:0 2px;vertical-align:bottom;height:48px">
+                        <div class="chart-bar-inner"
+                             style="height:{{ (n.valeur / 20 * 48)|int }}px;
+                                    background:{% if n.valeur < 10 %}#991B1B{% elif n.valeur < 12 %}#92400E{% else %}#166534{% endif %}">
+                        </div>
+                    </td>
+                    {% endfor %}
+                </tr>
+            </table>
+            <table class="chart-dates-table">
+                <tr>
+                    {% for n in notes_tri %}
+                    <td>{{ n.date[5:] }}</td>
+                    {% endfor %}
+                </tr>
+            </table>
         </div>
         {% endif %}
 
-        <table>
+        <!-- Table des notes -->
+        <table class="notes-table">
             <thead>
                 <tr>
                     <th>Date</th>
@@ -333,20 +344,24 @@
                 <tr>
                     <td>{{ n.date }}</td>
                     <td>
-                        <span class="note-val {% if n.valeur < 10 %}note-danger{% elif n.valeur < 12 %}note-warning{% else %}note-ok{% endif %}">
+                        <span class="note-pill {% if n.valeur < 10 %}note-danger{% elif n.valeur < 12 %}note-warning{% else %}note-ok{% endif %}">
                             {{ "%.1f"|format(n.valeur) }}/20
                         </span>
                     </td>
                     <td>
                         <div class="progress-wrap">
-                            <div class="progress-fill" style="width:{{ (n.valeur / 20 * 100)|int }}%;background:{% if n.valeur < 10 %}#E53E3E{% elif n.valeur < 12 %}#D69E2E{% else %}#38A169{% endif %}"></div>
+                            <div class="progress-fill"
+                                 style="width:{{ (n.valeur / 20 * 100)|int }}%;
+                                        background:{% if n.valeur < 10 %}#991B1B{% elif n.valeur < 12 %}#92400E{% else %}#166534{% endif %}">
+                            </div>
                         </div>
                     </td>
-                    <td>{{ n.commentaire or '' }}</td>
+                    <td>{{ n.commentaire or '—' }}</td>
                 </tr>
                 {% endfor %}
             </tbody>
         </table>
+
     </div>
     {% endfor %}
 
@@ -357,13 +372,15 @@
     </div>
     {% endif %}
 
-    <div class="footer">
-        <span>EduTrack — Application locale privée</span>
-        <span>{{ eleve.prenom }} {{ eleve.nom }} — {{ periode }}</span>
-        <span>{{ date_generation }}</span>
-    </div>
+    <!-- Pied de page -->
+    <table class="footer-table">
+        <tr>
+            <td>EduTrack — Application locale privée</td>
+            <td style="text-align:center">{{ eleve.prenom }} {{ eleve.nom }} — {{ eleve.niveau }}</td>
+            <td style="text-align:right">{{ date_generation }}</td>
+        </tr>
+    </table>
 
 </div>
-
 </body>
 </html>
