@@ -58,20 +58,31 @@ def index():
         Response: Rendu du template dashboard/index.html.
     """
     from app.services.stats import get_tendance_mensuelle, get_tendance_par_eleve
+    from flask import session
 
     db = get_db()
+
+    matieres_ids = session.get('matieres_ids', [])
+    role         = session.get('role', 'prof')
+    is_restricted = role in ('prof', 'adjoint') and matieres_ids
 
     # ── Élèves actifs ────────────────────────────────────────────────────────
     eleves = Eleve.fetch_all(db, inclure_archives=False)
 
     for eleve in eleves:
-        notes = eleve.get_notes(db)
-        eleve._nb_notes_cache = len(notes)
-        # calcul depuis les notes déjà chargées, évite un second get_notes()
-        eleve._moyenne_cache = round(sum(n.valeur for n in notes) / len(notes), 2) if notes else 0.0
+        if is_restricted:
+            notes = []
+            for mid in matieres_ids:
+                notes.extend(eleve.get_notes(db, mid))
+            notes.sort(key=lambda n: n.date)
+        else:
+            notes = eleve.get_notes(db)
+        eleve._nb_notes_cache      = len(notes)
+        eleve._moyenne_cache       = round(sum(n.valeur for n in notes) / len(notes), 2) if notes else 0.0
         eleve._derniere_note_cache = max(notes, key=lambda n: n.date) if notes else None
 
-    en_difficulte  = detecter_eleves_en_difficulte(db, eleves)
+    mats_filter = matieres_ids if is_restricted else None
+    en_difficulte  = detecter_eleves_en_difficulte(db, eleves, matieres_ids=mats_filter)
     ids_difficulte = {e.id for e in en_difficulte}
 
     # SC-10 : alertes en premier, puis par nom
@@ -82,10 +93,14 @@ def index():
 
     nb_actifs   = len(eleves)
     nb_archives = db.execute("SELECT COUNT(*) FROM eleves WHERE actif=0").fetchone()[0]
-    nb_notes    = db.execute("SELECT COUNT(*) FROM notes").fetchone()[0]
+    if is_restricted:
+        ph = ','.join('?' * len(matieres_ids))
+        nb_notes = db.execute(f"SELECT COUNT(*) FROM notes WHERE id_matiere IN ({ph})", matieres_ids).fetchone()[0]
+    else:
+        nb_notes = db.execute("SELECT COUNT(*) FROM notes").fetchone()[0]
 
-    # ── Tendance mensuelle de la classe (SC-3) ────────────────────────────────
-    tendance = get_tendance_mensuelle(db)
+    # ── Tendance mensuelle (filtrée pour prof) ────────────────────────────────
+    tendance = get_tendance_mensuelle(db, matieres_ids=mats_filter)
 
     # ── Courbes individuelles des 2 élèves les plus en difficulté ────────────
     ids_diff_list   = [e.id for e in en_difficulte[:2]]
@@ -122,23 +137,34 @@ def index():
         tendance_eleves  = tendance_eleves,
         eleves_inactifs  = eleves_inactifs,
         seuil_inactif    = seuil_inactif,
+        is_restricted    = is_restricted,
     )
 
 
 @dashboard_bp.route('/alertes/difficulte')
 @login_required
 def alertes_difficulte():
+    from flask import session
     db = get_db()
+    matieres_ids  = session.get('matieres_ids', [])
+    role          = session.get('role', 'prof')
+    is_restricted = role in ('prof', 'adjoint') and matieres_ids
+    mats_filter   = matieres_ids if is_restricted else None
+
     eleves = Eleve.fetch_all(db, inclure_archives=False)
     moy_map = {}
     for e in eleves:
-        notes = e.get_notes(db)
+        if is_restricted:
+            notes = []
+            for mid in matieres_ids:
+                notes.extend(e.get_notes(db, mid))
+        else:
+            notes = e.get_notes(db)
         e._nb_notes_cache      = len(notes)
         e._moyenne_cache       = round(sum(n.valeur for n in notes) / len(notes), 2) if notes else 0.0
         e._derniere_note_cache = max(notes, key=lambda n: n.date) if notes else None
         moy_map[e.id]          = e._moyenne_cache
-    en_difficulte = detecter_eleves_en_difficulte(db, eleves)
-    # EleveEnDifficulte = nouvelles instances sans _moyenne_cache, on le remet
+    en_difficulte = detecter_eleves_en_difficulte(db, eleves, matieres_ids=mats_filter)
     for e in en_difficulte:
         e._moyenne_cache = moy_map.get(e.id, 0.0)
     db.close()
@@ -149,7 +175,12 @@ def alertes_difficulte():
 @login_required
 def alertes_inactifs():
     from datetime import date, timedelta
+    from flask import session
     db = get_db()
+    matieres_ids  = session.get('matieres_ids', [])
+    role          = session.get('role', 'prof')
+    is_restricted = role in ('prof', 'adjoint') and matieres_ids
+
     eleves = Eleve.fetch_all(db, inclure_archives=False)
     seuil = 14
     row = db.execute("SELECT valeur FROM parametres WHERE cle='nb_seances_inactif'").fetchone()
@@ -162,13 +193,17 @@ def alertes_inactifs():
     today = date.today()
     inactifs = []
     for e in eleves:
-        notes = e.get_notes(db)
+        if is_restricted:
+            notes = []
+            for mid in matieres_ids:
+                notes.extend(e.get_notes(db, mid))
+        else:
+            notes = e.get_notes(db)
         e._nb_notes_cache      = len(notes)
         e._derniere_note_cache = max(notes, key=lambda n: n.date) if notes else None
         if e._nb_notes_cache > 0 and (
             e._derniere_note_cache is None or str(e._derniere_note_cache.date) < date_limite
         ):
-            # calcul nb jours depuis la dernière note
             if e._derniere_note_cache:
                 from datetime import date as ddate
                 d = ddate.fromisoformat(str(e._derniere_note_cache.date))

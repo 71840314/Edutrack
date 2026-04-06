@@ -6,7 +6,9 @@
 <div class="page-header">
     <div>
         <h1 class="page-title">Bulletins PDF</h1>
-        <div class="page-subtitle">SC-6 — Génération de bulletins par élève</div>
+        <div class="page-subtitle">
+            {% if is_restricted %}Bulletins filtrés sur vos matières — {{ current_matiere_nom }}{% else %}SC-6 — Génération de bulletins par élève{% endif %}
+        </div>
     </div>
 </div>
 

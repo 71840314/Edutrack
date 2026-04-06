@@ -7,14 +7,15 @@ et sans statistics.* (conformément aux conventions IB).
 from app.db import get_db
 
 
-def get_tendance_mensuelle(db) -> dict:
-    """Agrège les moyennes mensuelles de la classe entière.
+def get_tendance_mensuelle(db, matieres_ids=None) -> dict:
+    """Agrège les moyennes mensuelles de la classe entière (ou d'un sous-ensemble de matières).
 
     Parcourt toutes les notes chronologiquement et calcule pour chaque
     mois la moyenne générale de la classe — sans SQL AVG, en Python pur.
 
     Args:
         db: Connexion SQLite active.
+        matieres_ids: Liste optionnelle d'IDs de matières pour filtrer.
 
     Returns:
         dict avec clés :
@@ -22,14 +23,23 @@ def get_tendance_mensuelle(db) -> dict:
             'moyennes_classe' (list[float]) — Moyenne de tous les élèves actifs ce mois
             'nb_notes'       (list[int])   — Nombre de notes ce mois
     """
-    # Récupère toutes les notes des élèves actifs avec leur date
-    rows = db.execute("""
-        SELECT n.valeur, n.date
-        FROM notes n
-        JOIN eleves e ON e.id = n.id_eleve
-        WHERE e.actif = 1
-        ORDER BY n.date ASC
-    """).fetchall()
+    if matieres_ids:
+        ph = ','.join('?' * len(matieres_ids))
+        rows = db.execute(f"""
+            SELECT n.valeur, n.date
+            FROM notes n
+            JOIN eleves e ON e.id = n.id_eleve
+            WHERE e.actif = 1 AND n.id_matiere IN ({ph})
+            ORDER BY n.date ASC
+        """, matieres_ids).fetchall()
+    else:
+        rows = db.execute("""
+            SELECT n.valeur, n.date
+            FROM notes n
+            JOIN eleves e ON e.id = n.id_eleve
+            WHERE e.actif = 1
+            ORDER BY n.date ASC
+        """).fetchall()
 
     # Agrégation par mois (YYYY-MM) en Python pur — pas d'ORDER BY SQL pour le calcul
     mois_data = {}   # {'2025-11': [valeur, ...], ...}

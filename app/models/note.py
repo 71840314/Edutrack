@@ -70,11 +70,18 @@ class Note:
         ]
 
     @staticmethod
-    def fetch_recentes(db, id_eleve: int, n: int = 4) -> list[Note]:
-        rows = db.execute(
-            "SELECT * FROM notes WHERE id_eleve=? AND validee=1 ORDER BY date DESC LIMIT ?",
-            (id_eleve, n)
-        ).fetchall()
+    def fetch_recentes(db, id_eleve: int, n: int = 4, matieres_ids=None) -> list[Note]:
+        if matieres_ids:
+            ph = ','.join('?' * len(matieres_ids))
+            rows = db.execute(
+                f"SELECT * FROM notes WHERE id_eleve=? AND validee=1 AND id_matiere IN ({ph}) ORDER BY date DESC LIMIT ?",
+                (id_eleve, *matieres_ids, n)
+            ).fetchall()
+        else:
+            rows = db.execute(
+                "SELECT * FROM notes WHERE id_eleve=? AND validee=1 ORDER BY date DESC LIMIT ?",
+                (id_eleve, n)
+            ).fetchall()
         return [
             Note(r['id'], r['id_eleve'], r['id_matiere'], r['valeur'], r['date'], r['commentaire'] or '')
             for r in rows

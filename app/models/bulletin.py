@@ -21,7 +21,7 @@ class Bulletin:
         self.commentaire_prof = commentaire_prof
         self.periode = periode
 
-    def preparer_donnees(self, db) -> dict:
+    def preparer_donnees(self, db, matieres_ids=None) -> dict:
         """Collecte et structure toutes les données nécessaires au bulletin.
 
         Récupère les notes par matière, calcule les moyennes et détermine
@@ -49,6 +49,8 @@ class Bulletin:
             }
         """
         matieres = self.eleve.get_matieres(db)
+        if matieres_ids:
+            matieres = [m for m in matieres if m.id in matieres_ids]
         donnees_matieres = []
         toutes_notes = []
 
@@ -86,6 +88,14 @@ class Bulletin:
             round(sum(toutes_notes) / len(toutes_notes), 2) if toutes_notes else 0.0
         )
 
+        if matieres_ids and len(donnees_matieres) == 1:
+            titre_bulletin = f"Bulletin — {donnees_matieres[0]['nom']}"
+        elif matieres_ids and donnees_matieres:
+            noms = ', '.join(m['nom'] for m in donnees_matieres)
+            titre_bulletin = f"Bulletin — {noms}"
+        else:
+            titre_bulletin = "Bulletin général"
+
         return {
             'eleve': self.eleve.to_dict(),
             'periode': self.periode,
@@ -93,9 +103,10 @@ class Bulletin:
             'matieres': donnees_matieres,
             'moyenne_generale': moyenne_generale,
             'date_generation': datetime.now().strftime('%d/%m/%Y à %H:%M'),
+            'titre_bulletin': titre_bulletin,
         }
 
-    def generer_pdf(self, db, output_path: str) -> str:
+    def generer_pdf(self, db, output_path: str, matieres_ids=None) -> str:
         """Génère le bulletin PDF à partir du template HTML.
 
         Charge le template templates/bulletins/template_pdf.html via Jinja2,
@@ -111,7 +122,7 @@ class Bulletin:
         from jinja2 import Environment, FileSystemLoader
         from xhtml2pdf import pisa
 
-        donnees = self.preparer_donnees(db)
+        donnees = self.preparer_donnees(db, matieres_ids=matieres_ids)
 
         templates_dir = os.path.join(os.path.dirname(os.path.dirname(__file__)), 'templates')
         env = Environment(loader=FileSystemLoader(templates_dir))

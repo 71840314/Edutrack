@@ -198,7 +198,7 @@ def calculer_progression(valeurs: list) -> dict:
 
 # ── Algorithme 4 : Détection des élèves en difficulté ───────────────────────
 
-def detecter_eleves_en_difficulte(db, eleves: list, seuil: float = None) -> list:
+def detecter_eleves_en_difficulte(db, eleves: list, seuil: float = None, matieres_ids=None) -> list:
     """Identifie les élèves en difficulté selon les critères de M. Koffi (SC-4).
 
     Critères appliqués :
@@ -230,8 +230,8 @@ def detecter_eleves_en_difficulte(db, eleves: list, seuil: float = None) -> list
         raisons = []
         score   = 0.0
 
-        # Récupère les dernières notes (toutes matières confondues)
-        notes_recentes = Note.fetch_recentes(db, eleve.id, n=NB_NOTES_ALERTE)
+        # Récupère les dernières notes (filtrées par matière si fourni)
+        notes_recentes = Note.fetch_recentes(db, eleve.id, n=NB_NOTES_ALERTE, matieres_ids=matieres_ids)
         valeurs = [note.valeur for note in notes_recentes]
 
         if len(valeurs) < 2:

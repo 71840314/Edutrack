@@ -5,7 +5,7 @@
 
 <div class="page-header">
     <div>
-        <h1 class="page-title">Bulletin — {{ eleve.prenom }} {{ eleve.nom }}</h1>
+        <h1 class="page-title">{{ donnees.titre_bulletin }} — {{ eleve.prenom }} {{ eleve.nom }}</h1>
         <div class="page-subtitle">{{ eleve.niveau }} — Prévisualisation avant génération PDF</div>
     </div>
     <a href="{{ url_for('bulletins.liste') }}" class="btn-secondary">

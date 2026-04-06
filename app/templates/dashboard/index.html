@@ -105,7 +105,7 @@
         <div class="kpi-body">
             <div class="kpi-value">{{ nb_notes }}</div>
             <div class="kpi-label">Notes saisies</div>
-            <div class="kpi-trend trend-flat">Total cumulé</div>
+            <div class="kpi-trend trend-flat">{% if is_restricted %}Vos matières{% else %}Total cumulé{% endif %}</div>
         </div>
     </div>
 
@@ -119,7 +119,9 @@
         <div class="card-header">
             <div>
                 <div class="card-title">Tendance des moyennes</div>
-                <div class="card-subtitle">Évolution mois par mois — classe + élèves en difficulté</div>
+                <div class="card-subtitle">
+                    {% if is_restricted %}Évolution mois par mois — {{ current_matiere_nom }}{% else %}Évolution mois par mois — classe + élèves en difficulté{% endif %}
+                </div>
             </div>
             <span class="badge badge-primary">SC-3</span>
         </div>
@@ -148,8 +150,13 @@
     <div class="card" style="padding:14px 16px">
         <div class="card-header">
             <div>
-                <div class="card-title">Statut de tous les élèves</div>
-                <div class="card-subtitle">{{ eleves|length }} élève{{ 's' if eleves|length > 1 else '' }}</div>
+                <div class="card-title">
+                    {% if is_restricted %}Mes élèves — {{ current_matiere_nom }}{% else %}Statut de tous les élèves{% endif %}
+                </div>
+                <div class="card-subtitle">
+                    {{ eleves|length }} élève{{ 's' if eleves|length > 1 else '' }}
+                    {% if is_restricted %} · moyennes sur vos matières uniquement{% endif %}
+                </div>
             </div>
             <span class="badge badge-primary">SC-5</span>
         </div>
