@@ -5,7 +5,7 @@ Application locale — pas d'authentification requise.
 
 from datetime import date, datetime, timedelta
 
-from flask import Blueprint, redirect, render_template, url_for
+from flask import Blueprint, jsonify, redirect, render_template, request, url_for
 
 from app.db import get_db
 from app.models.eleve import Eleve
@@ -123,3 +123,79 @@ def index():
         eleves_inactifs  = eleves_inactifs,
         seuil_inactif    = seuil_inactif,
     )
+
+
+@dashboard_bp.route('/alertes/difficulte')
+@login_required
+def alertes_difficulte():
+    db = get_db()
+    eleves = Eleve.fetch_all(db, inclure_archives=False)
+    moy_map = {}
+    for e in eleves:
+        notes = e.get_notes(db)
+        e._nb_notes_cache      = len(notes)
+        e._moyenne_cache       = round(sum(n.valeur for n in notes) / len(notes), 2) if notes else 0.0
+        e._derniere_note_cache = max(notes, key=lambda n: n.date) if notes else None
+        moy_map[e.id]          = e._moyenne_cache
+    en_difficulte = detecter_eleves_en_difficulte(db, eleves)
+    # EleveEnDifficulte = nouvelles instances sans _moyenne_cache, on le remet
+    for e in en_difficulte:
+        e._moyenne_cache = moy_map.get(e.id, 0.0)
+    db.close()
+    return render_template('dashboard/alertes_difficulte.html', en_difficulte=en_difficulte)
+
+
+@dashboard_bp.route('/alertes/inactifs')
+@login_required
+def alertes_inactifs():
+    from datetime import date, timedelta
+    db = get_db()
+    eleves = Eleve.fetch_all(db, inclure_archives=False)
+    seuil = 14
+    row = db.execute("SELECT valeur FROM parametres WHERE cle='nb_seances_inactif'").fetchone()
+    if row:
+        try:
+            seuil = int(row['valeur'])
+        except Exception:
+            pass
+    date_limite = (date.today() - timedelta(days=seuil)).isoformat()
+    today = date.today()
+    inactifs = []
+    for e in eleves:
+        notes = e.get_notes(db)
+        e._nb_notes_cache      = len(notes)
+        e._derniere_note_cache = max(notes, key=lambda n: n.date) if notes else None
+        if e._nb_notes_cache > 0 and (
+            e._derniere_note_cache is None or str(e._derniere_note_cache.date) < date_limite
+        ):
+            # calcul nb jours depuis la dernière note
+            if e._derniere_note_cache:
+                from datetime import date as ddate
+                d = ddate.fromisoformat(str(e._derniere_note_cache.date))
+                e._jours_inactif = (today - d).days
+            else:
+                e._jours_inactif = None
+            inactifs.append(e)
+    db.close()
+    return render_template('dashboard/alertes_inactifs.html', eleves_inactifs=inactifs, seuil_inactif=seuil)
+
+
+@dashboard_bp.route('/api/recherche')
+@login_required
+def recherche():
+    """Recherche globale d'élèves — retourne JSON pour la barre SC-11."""
+    q = request.args.get('q', '').strip().lower()
+    if len(q) < 2:
+        return jsonify([])
+    db = get_db()
+    rows = db.execute(
+        "SELECT id, prenom, nom, niveau, actif FROM eleves "
+        "WHERE (lower(nom) LIKE ? OR lower(prenom) LIKE ? OR lower(niveau) LIKE ?) "
+        "ORDER BY actif DESC, nom LIMIT 10",
+        (f'%{q}%', f'%{q}%', f'%{q}%')
+    ).fetchall()
+    db.close()
+    return jsonify([{
+        'id': r['id'], 'prenom': r['prenom'], 'nom': r['nom'],
+        'niveau': r['niveau'], 'actif': bool(r['actif'])
+    } for r in rows])

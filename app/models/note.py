@@ -38,6 +38,7 @@ class Note:
         id_eleve: int,
         id_matiere: int | None = None,
         limit: int | None = None,
+        validee_only: bool = True,
     ) -> list[Note]:
         """Récupère les notes d'un élève, filtrées optionnellement par matière.
 
@@ -46,19 +47,17 @@ class Note:
             id_eleve: Identifiant de l'élève.
             id_matiere: Si fourni, filtre sur cette matière uniquement.
             limit: Nombre maximum de résultats à retourner.
+            validee_only: Si True (défaut), exclut les notes en attente de validation.
 
         Returns:
             Liste de notes triées par date croissante.
         """
+        cond_validee = " AND validee=1" if validee_only else ""
         if id_matiere is not None:
-            sql = """
-                SELECT * FROM notes
-                WHERE id_eleve = ? AND id_matiere = ?
-                ORDER BY date ASC
-            """
+            sql = f"SELECT * FROM notes WHERE id_eleve=? AND id_matiere=?{cond_validee} ORDER BY date ASC"
             params: tuple = (id_eleve, id_matiere)
         else:
-            sql = "SELECT * FROM notes WHERE id_eleve = ? ORDER BY date ASC"
+            sql = f"SELECT * FROM notes WHERE id_eleve=?{cond_validee} ORDER BY date ASC"
             params = (id_eleve,)
 
         if limit is not None:
@@ -72,22 +71,10 @@ class Note:
 
     @staticmethod
     def fetch_recentes(db, id_eleve: int, n: int = 4) -> list[Note]:
-        """Récupère les n dernières notes d'un élève toutes matières confondues.
-
-        Args:
-            db: Connexion SQLite active.
-            id_eleve: Identifiant de l'élève.
-            n: Nombre de notes récentes à récupérer (défaut 4).
-
-        Returns:
-            Liste de notes triées par date décroissante (plus récente en premier).
-        """
-        rows = db.execute("""
-            SELECT * FROM notes
-            WHERE id_eleve = ?
-            ORDER BY date DESC
-            LIMIT ?
-        """, (id_eleve, n)).fetchall()
+        rows = db.execute(
+            "SELECT * FROM notes WHERE id_eleve=? AND validee=1 ORDER BY date DESC LIMIT ?",
+            (id_eleve, n)
+        ).fetchall()
         return [
             Note(r['id'], r['id_eleve'], r['id_matiere'], r['valeur'], r['date'], r['commentaire'] or '')
             for r in rows
@@ -101,8 +88,10 @@ class Note:
         valeur: float,
         date: str,
         commentaire: str = '',
+        validee: int = 1,
+        id_auteur: int | None = None,
     ) -> int:
-        """Insère une nouvelle note en base dans une transaction.
+        """Insère une nouvelle note en base.
 
         Args:
             db: Connexion SQLite active.
@@ -111,14 +100,17 @@ class Note:
             valeur: Note entre 0 et 20.
             date: Date au format 'YYYY-MM-DD'.
             commentaire: Remarque optionnelle.
+            validee: 1 = validée, 0 = en attente (note d'adjoint non auto-validée).
+            id_auteur: ID de l'utilisateur ayant saisi la note.
 
         Returns:
             Identifiant de la note insérée.
         """
         with db:
             cursor = db.execute(
-                "INSERT INTO notes (id_eleve, id_matiere, valeur, date, commentaire) VALUES (?, ?, ?, ?, ?)",
-                (id_eleve, id_matiere, valeur, date, commentaire)
+                "INSERT INTO notes (id_eleve, id_matiere, valeur, date, commentaire, validee, id_auteur) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?)",
+                (id_eleve, id_matiere, valeur, date, commentaire, validee, id_auteur)
             )
         return cursor.lastrowid
 

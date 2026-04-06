@@ -1,4 +1,4 @@
-"""routes/aide.py — Guide d'utilisation (SC-9)."""
+"""routes/aide.py - Guide d'utilisation (SC-9)."""
 
 from flask import Blueprint, render_template
 

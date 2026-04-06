@@ -18,12 +18,19 @@ def require_login():
 
 @stats_bp.route('/')
 def index():
-    db = get_db()
+    from flask import session
+    role     = session.get('role', 'prof')
+    mats_ids = session.get('matieres_ids', [])
 
+    db = get_db()
     eleves = Eleve.fetch_all(db, inclure_archives=False)
 
     # stats par matière — tableaux associatifs Python (technique IB)
-    matieres_rows = db.execute("SELECT id, nom, couleur FROM matieres").fetchall()
+    all_matieres = db.execute("SELECT id, nom, couleur FROM matieres").fetchall()
+    if role in ('prof', 'adjoint') and mats_ids:
+        matieres_rows = [m for m in all_matieres if m['id'] in mats_ids]
+    else:
+        matieres_rows = list(all_matieres)
     stats_matieres = {}
     for m in matieres_rows:
         notes_rows = db.execute(

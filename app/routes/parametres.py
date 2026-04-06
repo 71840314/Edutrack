@@ -8,11 +8,14 @@ parametres_bp = Blueprint('parametres', __name__, url_prefix='/parametres')
 
 
 @parametres_bp.before_request
-def require_login():
+def require_admin():
     from flask import session, redirect, url_for, flash
     if 'user_id' not in session:
         flash("Connexion requise.", "warning")
         return redirect(url_for('auth.login'))
+    if session.get('role') != 'admin':
+        flash("Accès réservé à l'administrateur.", "danger")
+        return redirect(url_for('dashboard.index'))
 
 
 @parametres_bp.route('/', methods=['GET', 'POST'])

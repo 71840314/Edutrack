@@ -312,8 +312,8 @@ table.notes-table tr:nth-child(even) td { background: #F8FAFC; }
                     {% for n in notes_tri %}
                     <td style="padding:0 2px;vertical-align:bottom;height:48px">
                         <div class="chart-bar-inner"
-                             style="height:{{ (n.valeur / 20 * 48)|int }}px;
-                                    background:{% if n.valeur < 10 %}#991B1B{% elif n.valeur < 12 %}#92400E{% else %}#166534{% endif %}">
+                             style="height:{{ ((n.valeur or 0) / 20 * 48)|int }}px;
+                                    background:{% if (n.valeur or 0) < 10 %}#991B1B{% elif (n.valeur or 0) < 12 %}#92400E{% else %}#166534{% endif %}">
                         </div>
                     </td>
                     {% endfor %}
@@ -344,15 +344,15 @@ table.notes-table tr:nth-child(even) td { background: #F8FAFC; }
                 <tr>
                     <td>{{ n.date }}</td>
                     <td>
-                        <span class="note-pill {% if n.valeur < 10 %}note-danger{% elif n.valeur < 12 %}note-warning{% else %}note-ok{% endif %}">
-                            {{ "%.1f"|format(n.valeur) }}/20
+                        <span class="note-pill {% if (n.valeur or 0) < 10 %}note-danger{% elif (n.valeur or 0) < 12 %}note-warning{% else %}note-ok{% endif %}">
+                            {{ "%.1f"|format(n.valeur or 0) }}/20
                         </span>
                     </td>
                     <td>
                         <div class="progress-wrap">
                             <div class="progress-fill"
-                                 style="width:{{ (n.valeur / 20 * 100)|int }}%;
-                                        background:{% if n.valeur < 10 %}#991B1B{% elif n.valeur < 12 %}#92400E{% else %}#166534{% endif %}">
+                                 style="width:{{ ((n.valeur or 0) / 20 * 100)|int }}%;
+                                        background:{% if (n.valeur or 0) < 10 %}#991B1B{% elif (n.valeur or 0) < 12 %}#92400E{% else %}#166534{% endif %}">
                             </div>
                         </div>
                     </td>

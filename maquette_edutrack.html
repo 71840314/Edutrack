@@ -1,0 +1,794 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>EduTrack - Maquette des interfaces (Criterion B)</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: Arial, sans-serif;
+    font-size: 10pt;
+    color: #1a1a1a;
+    background: #fff;
+    padding: 40px;
+    max-width: 900px;
+    margin: 0 auto;
+  }
+
+  h1 { font-size: 18pt; text-align: center; margin-bottom: 6px; }
+  h2 { font-size: 13pt; margin: 36px 0 10px; border-bottom: 2px solid #333; padding-bottom: 4px; }
+  h3 { font-size: 10.5pt; margin: 24px 0 8px; color: #444; }
+
+  .screen-label {
+    font-size: 9pt;
+    color: #666;
+    margin-bottom: 4px;
+    font-style: italic;
+  }
+
+  /* wireframe container */
+  .wf {
+    border: 2px solid #555;
+    background: #f9f9f9;
+    position: relative;
+    margin: 12px 0 28px;
+    display: inline-block;
+    vertical-align: top;
+  }
+
+  .wf-full { width: 100%; display: block; }
+  .wf-half { width: 48%; margin-right: 2%; }
+  .wf-third { width: 31%; margin-right: 1.5%; }
+
+  /* primitive shapes */
+  .box { border: 1.5px solid #888; background: #e8e8e8; }
+  .box-dark { border: 1.5px solid #444; background: #ccc; }
+  .box-white { border: 1.5px solid #aaa; background: #fff; }
+  .box-blue { border: 1.5px solid #5560cc; background: #dde0ff; }
+  .box-green { border: 1.5px solid #2e7d32; background: #c8e6c9; }
+  .box-red { border: 1.5px solid #c62828; background: #ffcdd2; }
+  .box-yellow { border: 1.5px solid #f57f17; background: #fff9c4; }
+
+  .btn {
+    display: inline-block;
+    border: 1.5px solid #555;
+    background: #ddd;
+    padding: 3px 10px;
+    font-size: 8pt;
+    margin: 2px;
+    text-align: center;
+  }
+  .btn-primary { border-color: #5560cc; background: #dde0ff; }
+  .btn-danger { border-color: #c62828; background: #ffcdd2; }
+
+  .input-field {
+    display: block;
+    border: 1.5px solid #888;
+    background: #fff;
+    height: 20px;
+    width: 100%;
+    margin-bottom: 8px;
+  }
+
+  .input-row { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
+  .input-row label { font-size: 8pt; white-space: nowrap; width: 110px; flex-shrink: 0; }
+
+  .sidebar {
+    width: 160px;
+    min-height: 100%;
+    border-right: 2px solid #aaa;
+    background: #2d2d4e;
+    color: #fff;
+    padding: 12px 0;
+    float: left;
+    position: absolute;
+    top: 0; left: 0; bottom: 0;
+  }
+
+  .sidebar-logo {
+    width: 32px; height: 32px;
+    background: #696cff;
+    border-radius: 8px;
+    margin: 0 auto 10px;
+    display: block;
+  }
+
+  .sidebar-item {
+    padding: 7px 14px;
+    font-size: 8pt;
+    border-left: 3px solid transparent;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .sidebar-item.active { border-left-color: #696cff; background: rgba(105,108,255,.15); }
+  .sidebar-icon { width: 14px; height: 14px; background: #aaa; border-radius: 3px; flex-shrink: 0; }
+
+  .main-content { margin-left: 160px; padding: 16px; }
+
+  .topbar {
+    height: 38px;
+    background: #fff;
+    border-bottom: 1.5px solid #e0e0e0;
+    display: flex;
+    align-items: center;
+    padding: 0 14px;
+    gap: 10px;
+    font-size: 8pt;
+    margin-bottom: 14px;
+  }
+
+  .search-box {
+    border: 1.5px solid #ccc;
+    height: 24px;
+    width: 200px;
+    background: #f5f5f5;
+    font-size: 7.5pt;
+    padding: 0 8px;
+    display: inline-block;
+    line-height: 24px;
+    color: #888;
+  }
+
+  .kpi-row { display: flex; gap: 10px; margin-bottom: 14px; }
+  .kpi-card {
+    flex: 1;
+    border: 1.5px solid #ddd;
+    background: #fff;
+    padding: 10px 12px;
+    border-radius: 6px;
+  }
+  .kpi-label { font-size: 7pt; color: #888; text-transform: uppercase; margin-bottom: 4px; }
+  .kpi-value { font-size: 16pt; font-weight: 700; color: #2d2d4e; }
+
+  .chart-placeholder {
+    background: repeating-linear-gradient(
+      90deg, #e8e8e8, #e8e8e8 1px, #f5f5f5 1px, #f5f5f5 40px
+    );
+    border: 1.5px solid #ccc;
+    display: flex;
+    align-items: flex-end;
+    padding: 6px;
+    gap: 4px;
+  }
+  .chart-bar {
+    background: #696cff;
+    width: 28px;
+    border-radius: 2px 2px 0 0;
+    opacity: .7;
+  }
+
+  table.wf-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 8pt;
+    margin-top: 6px;
+  }
+  table.wf-table th {
+    background: #e8e8e8;
+    border: 1px solid #bbb;
+    padding: 5px 8px;
+    text-align: left;
+    font-weight: 700;
+  }
+  table.wf-table td {
+    border: 1px solid #ddd;
+    padding: 5px 8px;
+  }
+  table.wf-table tr:nth-child(even) td { background: #fafafa; }
+
+  /* annotation system */
+  .annotation {
+    position: absolute;
+    background: #fff;
+    border: 1px solid #888;
+    padding: 3px 7px;
+    font-size: 7pt;
+    color: #333;
+    white-space: nowrap;
+    line-height: 1.4;
+  }
+  .ann-line {
+    position: absolute;
+    width: 1px;
+    background: #888;
+    transform-origin: top left;
+  }
+
+  .badge {
+    display: inline-block;
+    padding: 1px 8px;
+    border-radius: 10px;
+    font-size: 7.5pt;
+    border: 1px solid #888;
+  }
+  .badge-green { background: #c8e6c9; border-color: #388e3c; color: #1b5e20; }
+  .badge-red { background: #ffcdd2; border-color: #d32f2f; color: #b71c1c; }
+  .badge-yellow { background: #fff9c4; border-color: #f9a825; color: #795548; }
+  .badge-blue { background: #dde0ff; border-color: #5560cc; color: #2d2d4e; }
+
+  .avatar {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px; height: 26px;
+    border-radius: 8px;
+    background: #696cff;
+    color: #fff;
+    font-size: 7.5pt;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+
+  .figure-caption {
+    font-size: 8.5pt;
+    color: #555;
+    margin-top: 4px;
+    font-style: italic;
+  }
+
+  hr { border: none; border-top: 1px solid #ddd; margin: 30px 0; }
+
+  .two-col { display: flex; gap: 20px; }
+  .two-col > * { flex: 1; }
+
+  .page-break { page-break-after: always; }
+
+  @media print {
+    body { padding: 20px; }
+    .wf { break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+
+<h1>EduTrack — Maquette des interfaces</h1>
+<p style="text-align:center;font-size:9pt;color:#666;margin-top:4px">Criterion B : Design — Prototypes d'interface</p>
+<p style="text-align:center;font-size:9pt;color:#666;margin-bottom:30px">Application web locale — Flask / SQLite / Python</p>
+
+<hr>
+
+<!-- ══════════════════════════════════════════════════
+     PAGE DE CONNEXION
+     ══════════════════════════════════════════════════ -->
+<h2>1. Page de connexion (Login)</h2>
+<p class="screen-label">Route : /auth/login — accessible sans authentification</p>
+
+<div class="wf wf-full" style="height:340px;">
+
+  <!-- gradient header strip -->
+  <div style="background:#3d3d6b;height:60px;display:flex;align-items:center;justify-content:center;">
+    <div style="width:36px;height:36px;background:#696cff;border-radius:10px;margin-right:10px;"></div>
+    <span style="color:#fff;font-size:13pt;font-weight:700;">EduTrack</span>
+  </div>
+
+  <!-- login card -->
+  <div style="display:flex;justify-content:center;padding-top:28px;">
+    <div class="box-white" style="width:320px;padding:22px 26px;">
+      <div style="font-size:12pt;font-weight:700;margin-bottom:4px;text-align:center;">Connexion</div>
+      <div style="font-size:7.5pt;color:#888;text-align:center;margin-bottom:16px;">Accès réservé au professeur</div>
+
+      <div class="input-row">
+        <label>Identifiant</label>
+        <div class="input-field" style="height:22px;"></div>
+      </div>
+      <div class="input-row">
+        <label>Mot de passe</label>
+        <div class="input-field" style="height:22px;"></div>
+      </div>
+
+      <div style="text-align:center;margin-top:12px;">
+        <div class="btn btn-primary" style="width:100%;padding:5px 0;font-size:9pt;">Se connecter</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- annotations -->
+  <div class="annotation" style="right:20px;top:70px;">Identifiant : "prof"<br>Mot de passe hashé (werkzeug)</div>
+  <div class="annotation" style="right:20px;top:130px;">Champ password type="password"<br>masque les caractères</div>
+  <div class="annotation" style="right:20px;top:190px;">Message d'erreur flash<br>si identifiants incorrects</div>
+  <div class="annotation" style="right:20px;top:250px;">Redirige vers /dashboard<br>après succès (session)</div>
+</div>
+<p class="figure-caption">Figure 1 : Page de connexion — authentification par session Flask</p>
+
+
+<!-- ══════════════════════════════════════════════════
+     DASHBOARD
+     ══════════════════════════════════════════════════ -->
+<h2>2. Dashboard — Page principale</h2>
+<p class="screen-label">Route : /dashboard — vue globale de tous les élèves actifs</p>
+
+<div class="wf wf-full" style="height:500px;overflow:hidden;">
+
+  <!-- sidebar -->
+  <div class="sidebar">
+    <div class="sidebar-logo"></div>
+    <div style="text-align:center;color:#fff;font-size:9pt;font-weight:700;margin-bottom:14px;">EduTrack</div>
+    <div class="sidebar-item active"><div class="sidebar-icon"></div> Dashboard</div>
+    <div class="sidebar-item"><div class="sidebar-icon"></div> Élèves</div>
+    <div class="sidebar-item"><div class="sidebar-icon"></div> Matières</div>
+    <div class="sidebar-item"><div class="sidebar-icon"></div> Sauvegarde</div>
+    <div class="sidebar-item"><div class="sidebar-icon"></div> Paramètres</div>
+    <div class="sidebar-item"><div class="sidebar-icon"></div> Guide</div>
+    <div class="sidebar-item" style="margin-top:auto;"><div class="sidebar-icon"></div> Déconnexion</div>
+  </div>
+
+  <!-- main -->
+  <div class="main-content">
+    <!-- topbar -->
+    <div class="topbar">
+      <span style="flex:1;font-size:9pt;font-weight:600;">Jeudi 26 mars 2026</span>
+      <div class="search-box">Rechercher un élève...</div>
+      <div class="btn" style="padding:2px 8px;font-size:7.5pt;">Mode sombre</div>
+    </div>
+
+    <!-- KPI row -->
+    <div class="kpi-row">
+      <div class="kpi-card">
+        <div class="kpi-label">Élèves actifs</div>
+        <div class="kpi-value">12</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Notes totales</div>
+        <div class="kpi-value">87</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">En difficulté</div>
+        <div class="kpi-value" style="color:#e53e3e">3</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Archivés</div>
+        <div class="kpi-value" style="color:#718096">4</div>
+      </div>
+    </div>
+
+    <!-- student table -->
+    <table class="wf-table">
+      <thead>
+        <tr>
+          <th>Élève</th>
+          <th>Niveau</th>
+          <th>Moyenne</th>
+          <th>Notes</th>
+          <th>Dernière note</th>
+          <th>Statut</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td style="display:flex;align-items:center;gap:6px"><div class="avatar">AL</div> Alice Lebrun</td>
+          <td>Terminale</td>
+          <td style="color:#e53e3e;font-weight:700">8.5/20</td>
+          <td>7</td>
+          <td>15/03 — 7.0</td>
+          <td><span class="badge badge-red">Difficulté</span></td>
+          <td><div class="btn" style="font-size:7pt;padding:2px 6px;">Voir</div></td>
+        </tr>
+        <tr>
+          <td style="display:flex;align-items:center;gap:6px"><div class="avatar" style="background:#38a169">BM</div> Baptiste Martin</td>
+          <td>Seconde</td>
+          <td style="color:#38a169;font-weight:700">14.2/20</td>
+          <td>9</td>
+          <td>20/03 — 15.0</td>
+          <td><span class="badge badge-green">OK</span></td>
+          <td><div class="btn" style="font-size:7pt;padding:2px 6px;">Voir</div></td>
+        </tr>
+        <tr>
+          <td style="display:flex;align-items:center;gap:6px"><div class="avatar" style="background:#d69e2e">CD</div> Clara Dupont</td>
+          <td>Première</td>
+          <td style="color:#d69e2e;font-weight:700">11.0/20</td>
+          <td>5</td>
+          <td>18/03 — 10.5</td>
+          <td><span class="badge badge-yellow">À surveiller</span></td>
+          <td><div class="btn" style="font-size:7pt;padding:2px 6px;">Voir</div></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- annotations -->
+  <div class="annotation" style="right:8px;top:50px;">Barre de recherche live (SC-11)<br>résultats JSON en temps réel</div>
+  <div class="annotation" style="right:8px;top:130px;">KPI animés au chargement<br>(counter animation JS)</div>
+  <div class="annotation" style="right:8px;top:220px;">Élèves en difficulté affichés<br>en premier (SC-10)</div>
+  <div class="annotation" style="right:8px;top:300px;">Alerte élèves inactifs<br>si > 14 jours sans note (SC-19)</div>
+</div>
+<p class="figure-caption">Figure 2 : Dashboard principal — liste des élèves triée par priorité</p>
+
+
+<!-- ══════════════════════════════════════════════════
+     FICHE ELEVE
+     ══════════════════════════════════════════════════ -->
+<h2>3. Fiche élève — Détail</h2>
+<p class="screen-label">Route : /eleves/&lt;id&gt; — historique complet des notes d'un élève</p>
+
+<div class="wf wf-full" style="height:480px;overflow:hidden;">
+
+  <!-- sidebar (mini) -->
+  <div class="sidebar">
+    <div class="sidebar-logo"></div>
+    <div style="text-align:center;color:#fff;font-size:9pt;font-weight:700;margin-bottom:14px;">EduTrack</div>
+    <div class="sidebar-item"><div class="sidebar-icon"></div> Dashboard</div>
+    <div class="sidebar-item active"><div class="sidebar-icon"></div> Élèves</div>
+    <div class="sidebar-item"><div class="sidebar-icon"></div> Matières</div>
+    <div class="sidebar-item"><div class="sidebar-icon"></div> Sauvegarde</div>
+    <div class="sidebar-item"><div class="sidebar-icon"></div> Paramètres</div>
+    <div class="sidebar-item"><div class="sidebar-icon"></div> Guide</div>
+  </div>
+
+  <div class="main-content">
+    <!-- header élève -->
+    <div style="background:linear-gradient(135deg,#696cff,#9b55fe);color:#fff;padding:14px 16px;border-radius:6px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;">
+      <div>
+        <div style="font-size:14pt;font-weight:700;">Alice Lebrun</div>
+        <div style="font-size:8.5pt;opacity:.85;">Terminale &nbsp;·&nbsp; Inscrite le 01/09/2024</div>
+      </div>
+      <div style="text-align:center;background:rgba(255,255,255,.2);border:1.5px solid rgba(255,255,255,.5);border-radius:8px;padding:8px 14px;">
+        <div style="font-size:7pt;opacity:.85;text-transform:uppercase;">Moy. générale</div>
+        <div style="font-size:18pt;font-weight:700;">8.5/20</div>
+      </div>
+    </div>
+
+    <!-- filtres période -->
+    <div style="margin-bottom:10px;display:flex;gap:6px;align-items:center;font-size:8pt;">
+      <span>Période :</span>
+      <div class="btn btn-primary">1 mois</div>
+      <div class="btn">3 mois</div>
+      <div class="btn">6 mois</div>
+      <div class="btn">1 an</div>
+      <div class="btn">Tout</div>
+      <div style="margin-left:auto;display:flex;gap:6px;">
+        <div class="btn btn-primary">+ Ajouter une note</div>
+        <div class="btn">Générer bulletin PDF</div>
+        <div class="btn">Archiver</div>
+      </div>
+    </div>
+
+    <!-- chart placeholder -->
+    <div class="chart-placeholder" style="height:60px;margin-bottom:10px;">
+      <div class="chart-bar" style="height:20px;background:#e53e3e;"></div>
+      <div class="chart-bar" style="height:30px;background:#e53e3e;"></div>
+      <div class="chart-bar" style="height:25px;background:#d69e2e;"></div>
+      <div class="chart-bar" style="height:35px;background:#d69e2e;"></div>
+      <div class="chart-bar" style="height:40px;background:#696cff;"></div>
+      <div class="chart-bar" style="height:38px;background:#696cff;"></div>
+      <div class="chart-bar" style="height:45px;background:#38a169;"></div>
+    </div>
+
+    <!-- notes table -->
+    <table class="wf-table">
+      <thead>
+        <tr><th>Date</th><th>Matière</th><th>Note</th><th>Progression</th><th>Commentaire</th><th>Actions</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>15/03/2026</td>
+          <td>Mathématiques</td>
+          <td style="color:#e53e3e;font-weight:700;">7.0/20</td>
+          <td><div style="background:#eee;height:6px;width:80px;border-radius:3px;overflow:hidden;"><div style="background:#e53e3e;height:100%;width:35%;"></div></div></td>
+          <td>Difficultés en algèbre</td>
+          <td><div class="btn" style="font-size:7pt;padding:1px 5px;">Modifier</div> <div class="btn btn-danger" style="font-size:7pt;padding:1px 5px;">Suppr.</div></td>
+        </tr>
+        <tr>
+          <td>01/03/2026</td>
+          <td>Physique</td>
+          <td style="color:#d69e2e;font-weight:700;">11.5/20</td>
+          <td><div style="background:#eee;height:6px;width:80px;border-radius:3px;overflow:hidden;"><div style="background:#d69e2e;height:100%;width:57%;"></div></div></td>
+          <td>Progrès en mécanique</td>
+          <td><div class="btn" style="font-size:7pt;padding:1px 5px;">Modifier</div> <div class="btn btn-danger" style="font-size:7pt;padding:1px 5px;">Suppr.</div></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- annotations -->
+  <div class="annotation" style="right:8px;top:48px;">En-tête dégradé violet<br>identique au bulletin PDF</div>
+  <div class="annotation" style="right:8px;top:140px;">Filtres de période (SC-3)<br>rechargent la page avec ?periode=</div>
+  <div class="annotation" style="right:8px;top:210px;">Graphique Chart.js (SC-3)<br>évolution des notes dans le temps</div>
+  <div class="annotation" style="right:8px;top:300px;">Bouton "Modifier" ouvre<br>le formulaire d'édition de note</div>
+</div>
+<p class="figure-caption">Figure 3 : Fiche élève — historique des notes avec graphique d'évolution</p>
+
+
+<!-- ══════════════════════════════════════════════════
+     FORMULAIRES
+     ══════════════════════════════════════════════════ -->
+<h2>4. Formulaires — Ajouter / Modifier</h2>
+
+<div class="two-col">
+
+  <!-- Ajouter élève -->
+  <div>
+    <h3>4a. Ajouter un élève</h3>
+    <p class="screen-label">Route : /eleves/nouveau</p>
+    <div class="wf" style="width:100%;padding:16px;">
+      <div style="font-size:11pt;font-weight:700;margin-bottom:14px;text-align:center;">Nouvel élève</div>
+      <div class="input-row"><label>Prénom *</label><div class="input-field"></div></div>
+      <div class="input-row"><label>Nom *</label><div class="input-field"></div></div>
+      <div class="input-row"><label>Niveau *</label>
+        <div style="border:1.5px solid #888;height:22px;width:100%;background:#fff;position:relative;">
+          <span style="font-size:7.5pt;color:#888;padding-left:6px;line-height:22px;">Terminale ▾</span>
+        </div>
+      </div>
+      <div class="input-row"><label>Date de naissance</label><div class="input-field"></div></div>
+      <div class="input-row"><label>Commentaire</label>
+        <div style="border:1.5px solid #888;height:50px;width:100%;background:#fff;"></div>
+      </div>
+      <div style="text-align:right;margin-top:10px;display:flex;gap:6px;justify-content:flex-end;">
+        <div class="btn">Annuler</div>
+        <div class="btn btn-primary">Enregistrer</div>
+      </div>
+    </div>
+    <p class="figure-caption">Figure 4a : Formulaire nouvel élève</p>
+  </div>
+
+  <!-- Ajouter note -->
+  <div>
+    <h3>4b. Ajouter / Modifier une note</h3>
+    <p class="screen-label">Route : /notes/ajouter ou /notes/&lt;id&gt;/modifier</p>
+    <div class="wf" style="width:100%;padding:16px;">
+      <div style="font-size:11pt;font-weight:700;margin-bottom:14px;text-align:center;">Nouvelle note</div>
+      <div style="font-size:8pt;color:#666;margin-bottom:10px;">Élève : <strong>Alice Lebrun</strong></div>
+      <div class="input-row"><label>Matière *</label>
+        <div style="border:1.5px solid #888;height:22px;width:100%;background:#fff;">
+          <span style="font-size:7.5pt;color:#888;padding-left:6px;line-height:22px;">Mathématiques ▾</span>
+        </div>
+      </div>
+      <div class="input-row"><label>Note (/20) *</label><div class="input-field" style="width:80px;flex-shrink:0;"></div></div>
+      <div class="input-row"><label>Date *</label><div class="input-field"></div></div>
+      <div class="input-row"><label>Commentaire</label>
+        <div style="border:1.5px solid #888;height:50px;width:100%;background:#fff;"></div>
+      </div>
+      <div style="text-align:right;margin-top:10px;display:flex;gap:6px;justify-content:flex-end;">
+        <div class="btn">Annuler</div>
+        <div class="btn btn-primary">Enregistrer</div>
+      </div>
+    </div>
+    <p class="figure-caption">Figure 4b : Formulaire ajout / modification de note</p>
+  </div>
+</div>
+
+
+<!-- ══════════════════════════════════════════════════
+     BULLETIN PDF
+     ══════════════════════════════════════════════════ -->
+<h2>5. Bulletin de progression — PDF</h2>
+<p class="screen-label">Route : /bulletins/&lt;id&gt; — généré avec xhtml2pdf, téléchargé directement</p>
+
+<div class="wf wf-full" style="padding:0;overflow:hidden;">
+  <!-- En-tête PDF -->
+  <div style="background:linear-gradient(135deg,#696cff,#9b55fe);color:#fff;padding:18px 24px;">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+      <div>
+        <div style="font-size:13pt;font-weight:700;">EduTrack</div>
+        <div style="font-size:8pt;opacity:.8;">Suivi de progression — Professeur particulier</div>
+      </div>
+      <div style="font-size:7.5pt;opacity:.75;text-align:right;">Généré le 26/03/2026</div>
+    </div>
+    <div style="margin-top:12px;border-top:1px solid rgba(255,255,255,.3);padding-top:10px;display:flex;justify-content:space-between;align-items:flex-end;">
+      <div>
+        <div style="font-size:15pt;font-weight:700;">Alice Lebrun</div>
+        <div style="font-size:8.5pt;opacity:.85;">Terminale &nbsp;·&nbsp; Période : 3 derniers mois</div>
+      </div>
+      <div style="background:rgba(255,255,255,.2);border:1.5px solid rgba(255,255,255,.5);border-radius:8px;padding:6px 14px;text-align:center;">
+        <div style="font-size:7pt;opacity:.85;text-transform:uppercase;">Moy. générale</div>
+        <div style="font-size:17pt;font-weight:700;">8.5/20</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Corps bulletin -->
+  <div style="padding:16px 24px;">
+    <!-- Matière 1 -->
+    <div style="margin-bottom:14px;">
+      <div style="border-left:4px solid #696cff;background:#f8fafc;padding:6px 10px;display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+        <span style="font-size:10pt;font-weight:700;">Mathématiques</span>
+        <div style="display:flex;gap:16px;font-size:8.5pt;">
+          <span>Notes : <strong>4</strong></span>
+          <span style="color:#e53e3e;font-weight:700;">Moy : 8.0/20</span>
+          <span style="background:#ffe4e0;color:#9e2112;padding:1px 8px;border-radius:10px;font-size:7.5pt;">Baisse</span>
+        </div>
+      </div>
+      <!-- mini chart bars -->
+      <div style="display:flex;align-items:flex-end;gap:3px;height:30px;padding:0 4px;margin-bottom:4px;">
+        <div style="background:#e53e3e;width:20px;height:22px;border-radius:2px 2px 0 0;"></div>
+        <div style="background:#e53e3e;width:20px;height:18px;border-radius:2px 2px 0 0;"></div>
+        <div style="background:#d69e2e;width:20px;height:28px;border-radius:2px 2px 0 0;"></div>
+        <div style="background:#d69e2e;width:20px;height:24px;border-radius:2px 2px 0 0;"></div>
+      </div>
+      <table class="wf-table" style="font-size:7.5pt;">
+        <thead><tr><th>Date</th><th>Note</th><th>Progression</th><th>Commentaire</th></tr></thead>
+        <tbody>
+          <tr><td>15/03/2026</td><td style="color:#e53e3e;font-weight:700;">7.0/20</td><td><div style="background:#eee;height:5px;width:60px;"><div style="background:#e53e3e;height:100%;width:35%;"></div></div></td><td>Difficultés algèbre</td></tr>
+          <tr><td>01/03/2026</td><td style="color:#e53e3e;font-weight:700;">8.0/20</td><td><div style="background:#eee;height:5px;width:60px;"><div style="background:#e53e3e;height:100%;width:40%;"></div></div></td><td>Fonctions</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Appréciation -->
+    <div style="border:1.5px solid #e2e8f0;border-left:4px solid #696cff;border-radius:6px;padding:10px 14px;background:#f8f8ff;margin-top:10px;">
+      <div style="font-size:7.5pt;font-weight:700;text-transform:uppercase;color:#696cff;margin-bottom:4px;">Appréciation du professeur</div>
+      <div style="font-size:9pt;color:#4a5568;font-style:italic;">Alice montre des efforts constants mais peine encore sur les chapitres d'algèbre. Des exercices supplémentaires sont recommandés.</div>
+    </div>
+  </div>
+</div>
+
+<p class="figure-caption">Figure 5 : Bulletin de progression — rendu HTML exporté en PDF (xhtml2pdf)</p>
+
+<!-- annotations séparées -->
+<div style="margin-top:8px;border:1px solid #ddd;padding:8px 12px;font-size:8pt;background:#fffef0;">
+  <strong>Annotations :</strong> (1) En-tête dégradé violet identique à l'app web. (2) Mini graphique CSS barres par matière (SC-6 — pas de JS car xhtml2pdf). (3) Couleurs : rouge &lt;10, orange &lt;12, vert ≥12. (4) Badge tendance calculé depuis les 2 dernières notes. (5) Appréciation optionnelle saisie dans le formulaire de génération.
+</div>
+
+
+<!-- ══════════════════════════════════════════════════
+     MATIERES
+     ══════════════════════════════════════════════════ -->
+<h2>6. Gestion des matières</h2>
+<p class="screen-label">Route : /matieres/ — CRUD des matières avec couleur personnalisée</p>
+
+<div class="wf wf-full" style="padding:16px;">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+    <span style="font-size:11pt;font-weight:700;">Matières</span>
+    <div class="btn btn-primary">+ Nouvelle matière</div>
+  </div>
+
+  <table class="wf-table">
+    <thead><tr><th>Nom</th><th>Couleur</th><th>Nb élèves</th><th>Actions</th></tr></thead>
+    <tbody>
+      <tr>
+        <td>Mathématiques</td>
+        <td><div style="width:18px;height:18px;background:#696cff;border-radius:4px;display:inline-block;"></div> #696CFF</td>
+        <td>8</td>
+        <td><div class="btn btn-danger" style="font-size:7pt;padding:1px 6px;">Supprimer</div></td>
+      </tr>
+      <tr>
+        <td>Physique-Chimie</td>
+        <td><div style="width:18px;height:18px;background:#38a169;border-radius:4px;display:inline-block;"></div> #38A169</td>
+        <td>5</td>
+        <td><div class="btn btn-danger" style="font-size:7pt;padding:1px 6px;">Supprimer</div></td>
+      </tr>
+      <tr>
+        <td>Français</td>
+        <td><div style="width:18px;height:18px;background:#e53e3e;border-radius:4px;display:inline-block;"></div> #E53E3E</td>
+        <td>3</td>
+        <td><div class="btn btn-danger" style="font-size:7pt;padding:1px 6px;">Supprimer</div></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div style="margin-top:16px;border:1.5px solid #ddd;padding:12px;background:#f9f9f9;">
+    <div style="font-size:9pt;font-weight:700;margin-bottom:10px;">Ajouter une matière</div>
+    <div class="input-row"><label>Nom *</label><div class="input-field" style="max-width:200px;"></div></div>
+    <div class="input-row"><label>Couleur</label>
+      <div style="border:1.5px solid #888;width:40px;height:22px;background:#696cff;"></div>
+      <span style="font-size:7.5pt;color:#888;margin-left:6px;">Sélecteur couleur HTML</span>
+    </div>
+    <div class="btn btn-primary" style="margin-top:6px;">Ajouter</div>
+  </div>
+</div>
+<p class="figure-caption">Figure 6 : Gestion des matières — liste et formulaire d'ajout</p>
+
+
+<!-- ══════════════════════════════════════════════════
+     PARAMETRES
+     ══════════════════════════════════════════════════ -->
+<h2>7. Paramètres</h2>
+<p class="screen-label">Route : /parametres/ — configuration des seuils d'alerte (SC-9)</p>
+
+<div class="wf wf-full" style="padding:20px;max-width:520px;">
+  <div style="font-size:11pt;font-weight:700;margin-bottom:16px;">Paramètres de l'application</div>
+
+  <div style="border:1.5px solid #ddd;border-radius:6px;padding:14px;margin-bottom:14px;background:#f9f9f9;">
+    <div style="font-size:9pt;font-weight:700;margin-bottom:6px;">Seuil d'alerte — Difficulté</div>
+    <div style="font-size:8pt;color:#666;margin-bottom:8px;">Un élève est signalé en difficulté si sa moyenne est inférieure à ce seuil.</div>
+    <div class="input-row">
+      <label>Seuil (/20)</label>
+      <div class="input-field" style="width:80px;flex-shrink:0;height:24px;"></div>
+      <span style="font-size:8pt;color:#888;">Valeur actuelle : 10.0</span>
+    </div>
+  </div>
+
+  <div style="border:1.5px solid #ddd;border-radius:6px;padding:14px;margin-bottom:16px;background:#f9f9f9;">
+    <div style="font-size:9pt;font-weight:700;margin-bottom:6px;">Seuil d'inactivité</div>
+    <div style="font-size:8pt;color:#666;margin-bottom:8px;">Nombre de jours sans note avant qu'un élève soit signalé inactif (SC-19).</div>
+    <div class="input-row">
+      <label>Jours</label>
+      <div class="input-field" style="width:80px;flex-shrink:0;height:24px;"></div>
+      <span style="font-size:8pt;color:#888;">Valeur actuelle : 14</span>
+    </div>
+  </div>
+
+  <div class="btn btn-primary">Enregistrer les paramètres</div>
+</div>
+<p class="figure-caption">Figure 7 : Paramètres — configuration des seuils d'alerte (stockés en DB)</p>
+
+
+<!-- ══════════════════════════════════════════════════
+     SAUVEGARDE / EXPORT
+     ══════════════════════════════════════════════════ -->
+<h2>8. Sauvegarde — Export CSV</h2>
+<p class="screen-label">Route : /sauvegarde/ — export CSV toutes notes, UTF-8 BOM pour Excel (SC-16)</p>
+
+<div class="wf wf-full" style="padding:20px;max-width:500px;">
+  <div style="font-size:11pt;font-weight:700;margin-bottom:14px;">Sauvegarde des données</div>
+
+  <div style="border:1.5px solid #ddd;border-radius:6px;padding:14px;margin-bottom:14px;background:#f9f9f9;">
+    <div style="font-size:9pt;font-weight:700;margin-bottom:4px;">Export CSV — Toutes les notes</div>
+    <div style="font-size:8pt;color:#666;margin-bottom:10px;">Télécharge un fichier CSV compatible Excel (séparateur ;, encodage UTF-8 BOM) avec toutes les notes de tous les élèves.</div>
+    <form>
+      <div class="btn btn-primary">Télécharger le fichier CSV</div>
+    </form>
+  </div>
+
+  <div style="border:1.5px solid #ddd;border-radius:6px;padding:14px;background:#fffef0;">
+    <div style="font-size:8.5pt;font-weight:700;margin-bottom:4px;">Format du fichier</div>
+    <div style="font-family:monospace;font-size:7.5pt;background:#fff;border:1px solid #ddd;padding:8px;border-radius:4px;">
+      prenom;nom;niveau;matiere;date;note;commentaire<br>
+      Alice;Lebrun;Terminale;Maths;2026-03-15;7.0;Difficultés algèbre<br>
+      Baptiste;Martin;Seconde;Physique;2026-03-20;15.0;Très bien
+    </div>
+  </div>
+</div>
+<p class="figure-caption">Figure 8 : Page sauvegarde — export CSV avec aperçu du format</p>
+
+
+<!-- ══════════════════════════════════════════════════
+     GUIDE
+     ══════════════════════════════════════════════════ -->
+<h2>9. Guide d'utilisation</h2>
+<p class="screen-label">Route : /aide/ — guide en 4 étapes pour l'utilisateur (SC-17)</p>
+
+<div class="wf wf-full" style="padding:20px;">
+  <div style="font-size:11pt;font-weight:700;margin-bottom:16px;">Guide d'utilisation — EduTrack</div>
+
+  <div style="display:flex;gap:12px;flex-wrap:wrap;">
+    <div style="flex:1;min-width:180px;border:1.5px solid #dde0ff;border-radius:8px;padding:12px;background:#f8f8ff;">
+      <div style="width:28px;height:28px;background:#696cff;border-radius:50%;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:10pt;margin-bottom:8px;">1</div>
+      <div style="font-size:9pt;font-weight:700;margin-bottom:4px;">Ajouter un élève</div>
+      <div style="font-size:8pt;color:#555;">Rendez-vous dans "Élèves" puis cliquez sur "+ Nouvel élève" et remplissez le formulaire.</div>
+    </div>
+    <div style="flex:1;min-width:180px;border:1.5px solid #dde0ff;border-radius:8px;padding:12px;background:#f8f8ff;">
+      <div style="width:28px;height:28px;background:#696cff;border-radius:50%;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:10pt;margin-bottom:8px;">2</div>
+      <div style="font-size:9pt;font-weight:700;margin-bottom:4px;">Saisir des notes</div>
+      <div style="font-size:8pt;color:#555;">Cliquez sur un élève puis "+ Ajouter une note". Choisissez la matière, la date et la valeur.</div>
+    </div>
+    <div style="flex:1;min-width:180px;border:1.5px solid #dde0ff;border-radius:8px;padding:12px;background:#f8f8ff;">
+      <div style="width:28px;height:28px;background:#696cff;border-radius:50%;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:10pt;margin-bottom:8px;">3</div>
+      <div style="font-size:9pt;font-weight:700;margin-bottom:4px;">Générer un bulletin</div>
+      <div style="font-size:8pt;color:#555;">Sur la fiche élève, cliquez "Générer bulletin PDF". Le fichier se télécharge automatiquement.</div>
+    </div>
+    <div style="flex:1;min-width:180px;border:1.5px solid #dde0ff;border-radius:8px;padding:12px;background:#f8f8ff;">
+      <div style="width:28px;height:28px;background:#696cff;border-radius:50%;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:10pt;margin-bottom:8px;">4</div>
+      <div style="font-size:9pt;font-weight:700;margin-bottom:4px;">Exporter les données</div>
+      <div style="font-size:8pt;color:#555;">Allez dans "Sauvegarde" et téléchargez le fichier CSV pour archiver ou analyser dans Excel.</div>
+    </div>
+  </div>
+</div>
+<p class="figure-caption">Figure 9 : Guide d'utilisation en 4 étapes</p>
+
+
+<!-- ══════════════════════════════════════════════════
+     NOTES DE DESIGN
+     ══════════════════════════════════════════════════ -->
+<hr>
+<h2>Notes de design</h2>
+
+<table class="wf-table">
+  <thead><tr><th>Élément</th><th>Choix technique</th><th>Justification</th></tr></thead>
+  <tbody>
+    <tr><td>Couleur principale</td><td>#696CFF (violet)</td><td>Identité visuelle EduTrack, cohérente sur tous les écrans</td></tr>
+    <tr><td>Police</td><td>Inter (web), Arial (PDF)</td><td>Lisibilité sur écran et à l'impression</td></tr>
+    <tr><td>Sidebar</td><td>Collapsible, état sauvé localStorage</td><td>Gain d'espace sur petits écrans</td></tr>
+    <tr><td>Thème sombre</td><td>data-theme="dark" CSS variables</td><td>Confort visuel, basculement sans rechargement</td></tr>
+    <tr><td>Graphiques</td><td>Chart.js (web) / CSS bars (PDF)</td><td>xhtml2pdf n'exécute pas JavaScript</td></tr>
+    <tr><td>Alertes</td><td>Bannière colorée + tri prioritaire</td><td>Visibilité immédiate des élèves en difficulté</td></tr>
+    <tr><td>Responsive</td><td>Flex/Grid CSS, sidebar collapsible</td><td>Utilisable sur tablette et ordinateur portable</td></tr>
+  </tbody>
+</table>
+
+<p style="margin-top:30px;font-size:8pt;color:#aaa;text-align:center;">EduTrack — Maquettes d'interface — IB Computer Science Internal Assessment</p>
+
+</body>
+</html>

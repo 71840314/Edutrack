@@ -1,0 +1,57 @@
+{% extends 'base.html' %}
+{% block title %}Assignation matières{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Assignation des matières</h1>
+        <div class="page-subtitle">Gérez les profs et adjoints par matière</div>
+    </div>
+    <a href="{{ url_for('admin.profs') }}" class="btn-secondary">← Retour aux profs</a>
+</div>
+
+{% for m in matieres %}
+<div class="card" style="margin-bottom:16px">
+    <div class="card-header">
+        <div class="card-title" style="display:flex;align-items:center;gap:8px">
+            <span style="display:inline-block;width:14px;height:14px;border-radius:3px;background:{{ m.couleur }}"></span>
+            {{ m.nom }}
+        </div>
+        <span style="font-size:.8rem;color:var(--text-muted)">{{ profs_par_mat.get(m.id, [])|length }} assigné(s)</span>
+    </div>
+
+    <!-- profs déjà assignés -->
+    <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px">
+        {% for u in profs_par_mat.get(m.id, []) %}
+        <div style="display:flex;align-items:center;gap:6px;background:var(--bg-muted);border-radius:6px;padding:5px 10px">
+            <span style="font-size:.875rem;font-weight:600{% if not u.actif %};opacity:.5{% endif %}">
+                {{ u.nom_affiche }}
+                <span style="font-size:.75rem;color:var(--text-muted)">({{ 'Adjoint' if u.role == 'adjoint' else 'Prof' }})</span>
+            </span>
+            <form method="POST" action="{{ url_for('admin.retirer_matiere', id_mat=m.id, id_user=u.id) }}"
+                  onsubmit="return confirm('Retirer {{ u.nom_affiche }} de {{ m.nom }} ?')">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" style="background:none;border:none;color:var(--danger);cursor:pointer;font-size:1rem;line-height:1;padding:0 2px">×</button>
+            </form>
+        </div>
+        {% else %}
+        <span style="color:var(--text-muted);font-size:.85rem">Aucun prof assigné</span>
+        {% endfor %}
+    </div>
+
+    <!-- assigner un nouveau -->
+    <form method="POST" action="{{ url_for('admin.assigner_matiere', id_mat=m.id) }}" style="display:flex;gap:8px;align-items:center">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <select name="id_user" class="form-control" style="max-width:240px">
+            <option value="">— Ajouter un prof/adjoint —</option>
+            {% for u in all_users %}
+            {% if u not in profs_par_mat.get(m.id, []) %}
+            <option value="{{ u.id }}">{{ u.nom_affiche }} ({{ 'Adjoint' if u.role == 'adjoint' else 'Prof' }})</option>
+            {% endif %}
+            {% endfor %}
+        </select>
+        <button type="submit" class="btn-primary btn-sm">Assigner</button>
+    </form>
+</div>
+{% endfor %}
+{% endblock %}

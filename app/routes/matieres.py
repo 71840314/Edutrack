@@ -1,6 +1,6 @@
 """routes/matieres.py — Gestion des matières (SC-2)."""
 
-from flask import Blueprint, flash, redirect, render_template, request, url_for
+from flask import Blueprint, flash, redirect, render_template, request, session, url_for
 
 from app.db import get_db
 from app.models.matiere import Matiere
@@ -9,11 +9,13 @@ matieres_bp = Blueprint('matieres', __name__, url_prefix='/matieres')
 
 
 @matieres_bp.before_request
-def require_login():
-    from flask import session
+def require_admin():
     if 'user_id' not in session:
         flash("Connexion requise.", "warning")
         return redirect(url_for('auth.login'))
+    if session.get('role') != 'admin':
+        flash("Accès réservé à l'administrateur.", "danger")
+        return redirect(url_for('dashboard.index'))
 
 
 @matieres_bp.route('/')

@@ -1,0 +1,133 @@
+{% extends 'base.html' %}
+{% block title %}Notes en attente{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Notes en attente</h1>
+        <div class="page-subtitle">Notes soumises par les adjoints — à valider ou rejeter</div>
+    </div>
+    {% if notes_attente %}
+    <form method="POST" action="{{ url_for('notes.tout_valider') }}" style="margin-left:auto">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="btn-primary">Tout valider ({{ notes_attente|length }})</button>
+    </form>
+    {% endif %}
+</div>
+
+{% if notes_attente %}
+<div class="card" style="margin-bottom:24px">
+    <div class="card-header">
+        <div class="card-title">Notes à valider</div>
+    </div>
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Élève</th>
+                <th>Matière</th>
+                <th>Note</th>
+                <th>Date</th>
+                <th>Commentaire</th>
+                <th>Soumis par</th>
+                <th style="text-align:right">Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+        {% for n in notes_attente %}
+        <tr>
+            <td>{{ n.prenom }} {{ n.eleve_nom }}</td>
+            <td>{{ n.matiere_nom }}</td>
+            <td><strong>{{ n.valeur }}/20</strong></td>
+            <td>{{ n.date | date_fr }}</td>
+            <td style="color:var(--text-muted);font-size:.85rem">{{ n.commentaire or '—' }}</td>
+            <td style="font-size:.85rem">{{ n.auteur_nom or '—' }}</td>
+            <td style="text-align:right">
+                <div style="display:flex;gap:8px;justify-content:flex-end">
+                    <form method="POST" action="{{ url_for('notes.valider', id=n.id) }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="btn-primary btn-sm">Valider</button>
+                    </form>
+                    <form method="POST" action="{{ url_for('notes.rejeter', id=n.id) }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="btn-danger btn-sm">Rejeter</button>
+                    </form>
+                </div>
+            </td>
+        </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% else %}
+<div class="card" style="margin-bottom:24px;text-align:center;padding:32px 0">
+    <div style="color:var(--text-muted);font-size:.95rem">Aucune note en attente de validation.</div>
+</div>
+{% endif %}
+
+{% if current_role != 'admin' %}
+<!-- Mes adjoints -->
+<div class="card">
+    <div class="card-header">
+        <div class="card-title">Mes adjoints</div>
+    </div>
+
+    {% if adjoints %}
+    <table class="table" style="margin-bottom:0">
+        <thead>
+            <tr>
+                <th>Nom</th>
+                <th>Matières partagées</th>
+                <th>Validation auto</th>
+                <th style="text-align:right">Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+        {% for a in adjoints %}
+        <tr>
+            <td>{{ a.nom_affiche }}</td>
+            <td style="font-size:.85rem;color:var(--text-muted)">{{ a.matieres_noms or '—' }}</td>
+            <td>
+                <form method="POST" action="{{ url_for('notes.adjoints_toggle_auto', pa_id=a.id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit"
+                            class="{% if a.auto_valider %}btn-primary{% else %}btn-secondary{% endif %} btn-sm"
+                            style="min-width:80px">
+                        {% if a.auto_valider %}Activée{% else %}Désactivée{% endif %}
+                    </button>
+                </form>
+            </td>
+            <td style="text-align:right">
+                <form method="POST" action="{{ url_for('notes.adjoints_retirer', pa_id=a.id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn-danger btn-sm">Retirer</button>
+                </form>
+            </td>
+        </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <p style="color:var(--text-muted);font-size:.9rem;padding:4px 0">Aucun adjoint lié pour l'instant.</p>
+    {% endif %}
+
+    {% if candidats %}
+    <div style="border-top:1px solid var(--border);margin-top:16px;padding-top:16px">
+        <div style="font-size:.85rem;font-weight:600;margin-bottom:10px">Ajouter un adjoint</div>
+        <form method="POST" action="{{ url_for('notes.adjoints_ajouter') }}" style="display:flex;gap:8px;align-items:center">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <select name="id_adjoint" class="form-control" style="max-width:260px">
+                {% for c in candidats %}
+                <option value="{{ c.id }}">{{ c.nom_affiche }}</option>
+                {% endfor %}
+            </select>
+            <button type="submit" class="btn-secondary btn-sm">Ajouter</button>
+        </form>
+    </div>
+    {% else %}
+    <p style="color:var(--text-muted);font-size:.85rem;margin-top:10px;border-top:1px solid var(--border);padding-top:12px">
+        Aucun adjoint disponible partageant vos matières.
+    </p>
+    {% endif %}
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,63 @@
+{% extends 'base.html' %}
+{% block title %}Demandes de reset{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Demandes de réinitialisation</h1>
+        <div class="page-subtitle">{{ demandes|length }} demande{{ 's' if demandes|length > 1 }} en attente ou approuvée</div>
+    </div>
+    <a href="{{ url_for('admin.profs') }}" class="btn-secondary">← Retour</a>
+</div>
+
+<div class="card">
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th>Prof</th>
+                <th>Login</th>
+                <th>Demandé le</th>
+                <th>Statut</th>
+                <th>Lien de reset</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+        {% for d in demandes %}
+        <tr>
+            <td style="font-weight:600">{{ d.nom_affiche }}</td>
+            <td style="font-family:monospace;font-size:.85rem;color:var(--text-muted)">{{ d.username }}</td>
+            <td style="color:var(--text-muted);font-size:.85rem">{{ d.created_at[:16] }}</td>
+            <td>
+                {% if d.statut == 'pending' %}
+                <span class="badge badge-warning">En attente</span>
+                {% else %}
+                <span class="badge badge-success">Approuvée</span>
+                {% endif %}
+            </td>
+            <td>
+                {% if d.statut == 'approved' %}
+                <code style="font-size:.75rem;color:var(--primary)">/auth/nouveau-mdp/{{ d.token }}</code>
+                <span style="font-size:.75rem;color:var(--text-muted)"> (valide 30 min)</span>
+                {% else %}
+                <span style="color:var(--text-muted);font-size:.85rem">—</span>
+                {% endif %}
+            </td>
+            <td>
+                {% if d.statut == 'pending' %}
+                <form method="POST" action="{{ url_for('admin.approuver_reset', id=d.id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn-primary btn-sm">Approuver</button>
+                </form>
+                {% endif %}
+            </td>
+        </tr>
+        {% else %}
+        <tr>
+            <td colspan="6" style="text-align:center;padding:2rem;color:var(--text-muted)">Aucune demande.</td>
+        </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

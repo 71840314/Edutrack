@@ -1,0 +1,24 @@
+{% extends 'base.html' %}
+{% block title %}Nouveau mot de passe{% endblock %}
+
+{% block content %}
+<div style="max-width:400px;margin:60px auto">
+    <div class="card">
+        <div class="card-header">
+            <div class="card-title">Nouveau mot de passe</div>
+        </div>
+        <form method="POST">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div style="margin-bottom:12px">
+                <label class="form-label">Nouveau mot de passe</label>
+                <input type="password" name="password" class="form-control" required minlength="6" autofocus>
+            </div>
+            <div style="margin-bottom:16px">
+                <label class="form-label">Confirmer</label>
+                <input type="password" name="password2" class="form-control" required minlength="6">
+            </div>
+            <button type="submit" class="btn-primary" style="width:100%">Enregistrer</button>
+        </form>
+    </div>
+</div>
+{% endblock %}

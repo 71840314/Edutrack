@@ -1,0 +1,116 @@
+{% extends 'base.html' %}
+{% block title %}Gestion des profs{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Gestion des profs</h1>
+        <div class="page-subtitle">{{ users|length }} compte{{ 's' if users|length > 1 }}</div>
+    </div>
+</div>
+
+<!-- Formulaire création -->
+<div class="card" style="margin-bottom:20px">
+    <div class="card-header">
+        <div class="card-title">Nouveau compte</div>
+    </div>
+    <form method="POST" action="{{ url_for('admin.nouveau_prof') }}" style="padding:0 0 4px">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div style="display:grid;grid-template-columns:1fr 1fr 160px;gap:12px;margin-bottom:12px">
+            <div>
+                <label class="form-label">Prénom</label>
+                <input type="text" name="prenom" class="form-control" required placeholder="Marie">
+            </div>
+            <div>
+                <label class="form-label">Nom</label>
+                <input type="text" name="nom" class="form-control" required placeholder="Dupont">
+            </div>
+            <div>
+                <label class="form-label">Rôle</label>
+                <select name="role" class="form-control">
+                    <option value="prof">Professeur</option>
+                    <option value="adjoint">Adjoint</option>
+                </select>
+            </div>
+        </div>
+        <div style="margin-bottom:14px">
+            <label class="form-label">Matières assignées (optionnel)</label>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:4px">
+                {% for m in matieres_all %}
+                <label style="display:flex;align-items:center;gap:6px;font-size:.875rem;cursor:pointer">
+                    <input type="checkbox" name="matieres" value="{{ m.id }}">
+                    <span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:{{ m.couleur }}"></span>
+                    {{ m.nom }}
+                </label>
+                {% endfor %}
+            </div>
+        </div>
+        <button type="submit" class="btn-primary">Créer le compte</button>
+        <span style="font-size:.8rem;color:var(--text-muted);margin-left:10px">Le login et le mot de passe provisoire seront générés automatiquement.</span>
+    </form>
+</div>
+
+<!-- Liste des profs -->
+<div class="card">
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th>Nom</th>
+                <th>Login</th>
+                <th>Rôle</th>
+                <th>Matières</th>
+                <th>Notes saisies</th>
+                <th>Statut</th>
+                <th style="width:160px"></th>
+            </tr>
+        </thead>
+        <tbody>
+        {% for u in users %}
+        <tr {% if not u.actif %}style="opacity:.55"{% endif %}>
+            <td style="font-weight:600">{{ u.nom_affiche }}</td>
+            <td style="font-family:monospace;font-size:.85rem;color:var(--text-muted)">{{ u.username }}</td>
+            <td>
+                <span class="badge {% if u.role == 'adjoint' %}badge-warning{% else %}badge-primary{% endif %}">
+                    {{ 'Adjoint' if u.role == 'adjoint' else 'Prof' }}
+                </span>
+            </td>
+            <td>
+                {% for m in matieres_map.get(u.id, []) %}
+                <span style="display:inline-block;background:{{ m.couleur }}22;border:1px solid {{ m.couleur }};color:{{ m.couleur }};border-radius:4px;padding:1px 7px;font-size:.78rem;font-weight:600;margin-right:4px">{{ m.nom }}</span>
+                {% else %}
+                <span style="color:var(--text-muted);font-size:.8rem">Aucune</span>
+                {% endfor %}
+            </td>
+            <td style="color:var(--text-muted);font-size:.85rem">{{ notes_map.get(u.id, 0) }}</td>
+            <td>
+                {% if u.actif %}
+                <span class="badge badge-success">Actif</span>
+                {% else %}
+                <span class="badge badge-neutral">Désactivé</span>
+                {% endif %}
+            </td>
+            <td>
+                <div style="display:flex;gap:6px">
+                    <form method="POST" action="{{ url_for('admin.toggle_prof', id=u.id) }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="btn-secondary btn-sm">
+                            {{ 'Réactiver' if not u.actif else 'Désactiver' }}
+                        </button>
+                    </form>
+                    <form method="POST" action="{{ url_for('admin.supprimer_prof', id=u.id) }}"
+                          onsubmit="return confirm('Supprimer {{ u.nom_affiche }} ? Les notes restent.')">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="btn-danger btn-sm">Supprimer</button>
+                    </form>
+                </div>
+            </td>
+        </tr>
+        {% else %}
+        <tr>
+            <td colspan="7" style="text-align:center;padding:2rem;color:var(--text-muted)">Aucun prof créé.</td>
+        </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

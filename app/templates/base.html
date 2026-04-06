@@ -35,10 +35,15 @@
 
         <!-- Profil utilisateur -->
         <div class="sidebar-user">
-            <div class="avatar">MX</div>
+            <div class="avatar">{{ (current_nom_affiche[:2])|upper }}</div>
             <div>
-                <div class="sidebar-username">M. X</div>
-                <div class="sidebar-role">Professeur</div>
+                <div class="sidebar-username">{{ current_nom_affiche }}</div>
+                <div class="sidebar-role">
+                    {% if current_role == 'admin' %}Administrateur
+                    {% elif current_role == 'adjoint' %}Adjoint{% if current_matiere_nom %} — {{ current_matiere_nom }}{% endif %}
+                    {% else %}Professeur{% if current_matiere_nom %} — {{ current_matiere_nom }}{% endif %}
+                    {% endif %}
+                </div>
             </div>
         </div>
 
@@ -68,6 +73,7 @@
                 {% endif %}
             </a>
 
+            {% if current_role == 'admin' %}
             <!-- raccourci ajout élève -->
             <a href="{{ url_for('eleves.nouveau') }}" title="Ajouter un élève"
                class="nav-link {% if request.endpoint == 'eleves.nouveau' %}active{% endif %}">
@@ -78,15 +84,30 @@
                 </svg>
                 <span class="nav-text">Ajouter un élève</span>
             </a>
+            {% endif %}
 
             <a href="{{ url_for('notes.saisir') }}" title="Saisir une note"
-               class="nav-link {% if request.endpoint and 'notes' in request.endpoint %}active{% endif %}">
+               class="nav-link {% if request.endpoint == 'notes.saisir' %}active{% endif %}">
                 <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                     <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
                     <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
                 </svg>
                 <span class="nav-text">Saisir une note</span>
             </a>
+
+            {% if current_role in ('prof', 'admin') %}
+            <a href="{{ url_for('notes.en_attente') }}" title="Notes en attente"
+               class="nav-link {% if request.endpoint == 'notes.en_attente' %}active{% endif %}">
+                <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="10"/>
+                    <polyline points="12 6 12 12 16 14"/>
+                </svg>
+                <span class="nav-text">Notes en attente</span>
+                {% if nb_notes_attente > 0 %}
+                    <span class="nav-badge">{{ nb_notes_attente }}</span>
+                {% endif %}
+            </a>
+            {% endif %}
 
             <a href="{{ url_for('stats.index') }}" title="Statistiques"
                class="nav-link {% if request.endpoint and 'stats' in request.endpoint %}active{% endif %}">
@@ -109,7 +130,38 @@
                 <span class="nav-text">Bulletins PDF</span>
             </a>
 
+            {% if current_role != 'admin' %}
+            <div class="nav-section-label" style="margin-top:6px">Mon compte</div>
+            <a href="{{ url_for('auth.profil') }}" title="Mon profil"
+               class="nav-link {% if request.endpoint == 'auth.profil' %}active{% endif %}">
+                <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+                    <circle cx="12" cy="7" r="4"/>
+                </svg>
+                <span class="nav-text">Mon profil</span>
+            </a>
+            {% endif %}
+
+            {% if current_role == 'admin' %}
             <div class="nav-section-label" style="margin-top:6px">Systeme</div>
+
+            <a href="{{ url_for('admin.profs') }}" title="Gestion des profs"
+               class="nav-link {% if request.endpoint in ('admin.profs','admin.nouveau_prof','admin.toggle_prof','admin.supprimer_prof') %}active{% endif %}">
+                <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+                    <circle cx="9" cy="7" r="4"/>
+                    <path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>
+                </svg>
+                <span class="nav-text">Gestion des profs</span>
+            </a>
+
+            <a href="{{ url_for('admin.resets') }}" title="Demandes reset"
+               class="nav-link {% if request.endpoint == 'admin.resets' %}active{% endif %}">
+                <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+                </svg>
+                <span class="nav-text">Demandes reset</span>
+            </a>
 
             <a href="{{ url_for('matieres.liste') }}" title="Matieres"
                class="nav-link {% if request.endpoint and 'matieres' in request.endpoint %}active{% endif %}">
@@ -128,16 +180,6 @@
                 <span class="nav-text">Parametres</span>
             </a>
 
-            <a href="{{ url_for('aide.index') }}" title="Guide d'utilisation"
-               class="nav-link {% if request.endpoint and 'aide' in request.endpoint %}active{% endif %}">
-                <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <circle cx="12" cy="12" r="10"/>
-                    <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/>
-                    <line x1="12" y1="17" x2="12.01" y2="17"/>
-                </svg>
-                <span class="nav-text">Guide d'utilisation</span>
-            </a>
-
             <a href="{{ url_for('sauvegarde.index') }}" title="Sauvegarde"
                class="nav-link {% if request.endpoint and 'sauvegarde' in request.endpoint %}active{% endif %}">
                 <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -146,6 +188,17 @@
                     <polyline points="7 3 7 8 15 8"/>
                 </svg>
                 <span class="nav-text">Sauvegarde</span>
+            </a>
+            {% endif %}
+
+            <a href="{{ url_for('aide.index') }}" title="Guide d'utilisation"
+               class="nav-link {% if request.endpoint and 'aide' in request.endpoint %}active{% endif %}">
+                <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="10"/>
+                    <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/>
+                    <line x1="12" y1="17" x2="12.01" y2="17"/>
+                </svg>
+                <span class="nav-text">Guide d'utilisation</span>
             </a>
 
             <!-- bouton rétracter -->

@@ -2,7 +2,7 @@
 
 import os
 import sqlite3
-from werkzeug.security import generate_password_hash
+from werkzeug.security import generate_password_hash, check_password_hash
 
 # Chemin absolu vers la BDD à la racine du projet
 DB_PATH = os.path.join(os.path.dirname(os.path.dirname(__file__)), 'edutrack.db')
@@ -31,10 +31,30 @@ def init_db():
 
     cursor.executescript("""
         CREATE TABLE IF NOT EXISTS users (
-            id          INTEGER PRIMARY KEY AUTOINCREMENT,
-            username    TEXT NOT NULL UNIQUE,
+            id            INTEGER PRIMARY KEY AUTOINCREMENT,
+            username      TEXT NOT NULL UNIQUE,
             password_hash TEXT NOT NULL,
-            created_at  TEXT DEFAULT (datetime('now'))
+            role          TEXT NOT NULL DEFAULT 'prof',
+            id_matiere    INTEGER REFERENCES matieres(id),
+            nom_affiche   TEXT,
+            prenom        TEXT,
+            actif         INTEGER NOT NULL DEFAULT 1,
+            created_at    TEXT DEFAULT (datetime('now'))
+        );
+
+        CREATE TABLE IF NOT EXISTS reset_tokens (
+            id         INTEGER PRIMARY KEY AUTOINCREMENT,
+            id_user    INTEGER NOT NULL REFERENCES users(id),
+            token      TEXT NOT NULL UNIQUE,
+            statut     TEXT NOT NULL DEFAULT 'pending',
+            created_at TEXT DEFAULT (datetime('now'))
+        );
+
+        CREATE TABLE IF NOT EXISTS prof_adjoint (
+            id_prof      INTEGER NOT NULL REFERENCES users(id),
+            id_adjoint   INTEGER NOT NULL REFERENCES users(id),
+            auto_valider INTEGER NOT NULL DEFAULT 0,
+            PRIMARY KEY (id_prof, id_adjoint)
         );
 
         CREATE TABLE IF NOT EXISTS matieres (
@@ -68,6 +88,8 @@ def init_db():
             id_matiere  INTEGER NOT NULL REFERENCES matieres(id),
             valeur      REAL NOT NULL CHECK(valeur >= 0 AND valeur <= 20),
             date        TEXT NOT NULL,
+            validee     INTEGER NOT NULL DEFAULT 1,
+            id_auteur   INTEGER REFERENCES users(id),
             commentaire TEXT,
             created_at  TEXT DEFAULT (datetime('now'))
         );
@@ -83,10 +105,18 @@ def init_db():
             valeur TEXT NOT NULL
         );
 
+        CREATE TABLE IF NOT EXISTS user_matiere (
+            id         INTEGER PRIMARY KEY AUTOINCREMENT,
+            id_user    INTEGER NOT NULL REFERENCES users(id),
+            id_matiere INTEGER NOT NULL REFERENCES matieres(id),
+            UNIQUE(id_user, id_matiere)
+        );
+
         CREATE INDEX IF NOT EXISTS idx_notes_eleve    ON notes(id_eleve);
         CREATE INDEX IF NOT EXISTS idx_notes_matiere  ON notes(id_matiere);
         CREATE INDEX IF NOT EXISTS idx_notes_date     ON notes(date);
         CREATE INDEX IF NOT EXISTS idx_em_eleve       ON eleve_matiere(id_eleve);
+        CREATE INDEX IF NOT EXISTS idx_um_user        ON user_matiere(id_user);
     """)
 
     conn.commit()
@@ -440,6 +470,178 @@ def seed_db():
             "INSERT INTO notes (id_eleve, id_matiere, valeur, date, commentaire) VALUES (?, ?, ?, ?, ?)",
             (id_eleve, id_mat, valeur, date, commentaire)
         )
+
+    conn.commit()
+    conn.close()
+
+
+NOTES_FRANCAIS_SEED = [
+    ("Ama",     "Mensah",   "2024-09-13", 13.5, "Bonne expression écrite"),
+    ("Kofi",    "Asante",   "2024-09-14", 15.8, "Excellent"),
+    ("Fatou",   "Diallo",   "2024-09-15", 11.2, "Des progrès"),
+    ("Yves",    "Tossou",   "2024-09-16", 14.1, "Bon niveau"),
+    ("Jean",    "Attiogbe", "2024-09-17", 12.5, "Quelques lacunes"),
+    ("Aicha",   "Sow",      "2024-09-18",  9.8, "Difficultés d'expression"),
+    ("Sara",    "Kpakpo",   "2024-09-18", 16.4, "Méthode solide"),
+    ("Samuel",  "Komi",     "2024-09-19", 17.3, "Excellent"),
+    ("Nina",    "Amegah",   "2024-09-20", 16.2, "Très bonne maîtrise"),
+    ("Omar",    "Faye",     "2024-09-21", 13.7, "Méthode solide"),
+    ("Victor",  "Soglo",    "2024-09-22", 11.8, "Stagnation"),
+    ("Theo",    "Bossou",   "2024-09-23", 13.1, "Bonne maîtrise"),
+    ("Edouard", "Lawson",   "2024-09-24", 15.2, "Raisonnement rigoureux"),
+    ("Marie",   "Dupont",   "2024-09-25", 10.9, "Hésitations sur la méthode"),
+    ("Lena",    "Adodo",    "2024-09-26", 12.4, "Progrès visible"),
+    ("Ama",     "Mensah",   "2024-10-05", 14.2, "Progrès visible"),
+    ("Kofi",    "Asante",   "2024-10-06", 16.1, "Méthode solide"),
+    ("Jean",    "Attiogbe", "2024-10-07", 11.8, "À revoir"),
+    ("Aicha",   "Sow",      "2024-10-08",  8.4, "Résultats préoccupants"),
+    ("Samuel",  "Komi",     "2024-10-08", 18.1, "Excellent"),
+    ("Nina",    "Amegah",   "2024-10-09", 15.7, "Très bonne séance"),
+    ("Victor",  "Soglo",    "2024-10-10", 12.3, "Quelques lacunes"),
+    ("Omar",    "Faye",     "2024-10-11", 14.5, "Progrès visible"),
+    ("Edouard", "Lawson",   "2024-10-12", 14.8, "Méthode solide"),
+    ("Sara",    "Kpakpo",   "2024-10-13", 15.9, "Très bonne séance"),
+]
+
+
+def migrate_db():
+    """Migrations incrémentales sur la BDD existante."""
+    conn = get_db()
+
+    # ── users ────────────────────────────────────────────────────────────────
+    cols = {row[1] for row in conn.execute("PRAGMA table_info(users)").fetchall()}
+    if 'role' not in cols:
+        conn.execute("ALTER TABLE users ADD COLUMN role TEXT NOT NULL DEFAULT 'prof'")
+    if 'id_matiere' not in cols:
+        conn.execute("ALTER TABLE users ADD COLUMN id_matiere INTEGER REFERENCES matieres(id)")
+    if 'nom_affiche' not in cols:
+        conn.execute("ALTER TABLE users ADD COLUMN nom_affiche TEXT")
+    if 'prenom' not in cols:
+        conn.execute("ALTER TABLE users ADD COLUMN prenom TEXT")
+    if 'actif' not in cols:
+        conn.execute("ALTER TABLE users ADD COLUMN actif INTEGER NOT NULL DEFAULT 1")
+
+    # ── notes ────────────────────────────────────────────────────────────────
+    ncols = {row[1] for row in conn.execute("PRAGMA table_info(notes)").fetchall()}
+    if 'validee' not in ncols:
+        conn.execute("ALTER TABLE notes ADD COLUMN validee INTEGER NOT NULL DEFAULT 1")
+    if 'id_auteur' not in ncols:
+        conn.execute("ALTER TABLE notes ADD COLUMN id_auteur INTEGER REFERENCES users(id)")
+
+    # ── nouvelles tables ─────────────────────────────────────────────────────
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS user_matiere (
+            id         INTEGER PRIMARY KEY AUTOINCREMENT,
+            id_user    INTEGER NOT NULL REFERENCES users(id),
+            id_matiere INTEGER NOT NULL REFERENCES matieres(id),
+            UNIQUE(id_user, id_matiere)
+        )
+    """)
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_um_user ON user_matiere(id_user)")
+
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS reset_tokens (
+            id         INTEGER PRIMARY KEY AUTOINCREMENT,
+            id_user    INTEGER NOT NULL REFERENCES users(id),
+            token      TEXT NOT NULL UNIQUE,
+            statut     TEXT NOT NULL DEFAULT 'pending',
+            created_at TEXT DEFAULT (datetime('now'))
+        )
+    """)
+
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS prof_adjoint (
+            id_prof      INTEGER NOT NULL REFERENCES users(id),
+            id_adjoint   INTEGER NOT NULL REFERENCES users(id),
+            auto_valider INTEGER NOT NULL DEFAULT 0,
+            PRIMARY KEY (id_prof, id_adjoint)
+        )
+    """)
+
+    # migration: copie id_matiere existants vers user_matiere
+    for row in conn.execute("SELECT id, id_matiere FROM users WHERE id_matiere IS NOT NULL").fetchall():
+        conn.execute(
+            "INSERT OR IGNORE INTO user_matiere (id_user, id_matiere) VALUES (?, ?)",
+            (row['id'], row['id_matiere'])
+        )
+
+    conn.commit()
+    conn.close()
+
+
+def seed_profs():
+    """S'assure que les 4 profs + admin existent avec bons rôles et matières."""
+    conn = get_db()
+
+    # admin — INSERT OR IGNORE puis UPDATE pour garantir role=admin
+    conn.execute(
+        "INSERT OR IGNORE INTO users (username, password_hash, role, nom_affiche) VALUES (?, ?, 'admin', 'Administrateur')",
+        ('admin', generate_password_hash('edutrack2024'))
+    )
+    conn.execute(
+        "UPDATE users SET role='admin', nom_affiche='Administrateur' WHERE username='admin'"
+    )
+
+    # 4e matière
+    conn.execute("INSERT OR IGNORE INTO matieres (nom, couleur) VALUES ('Français', '#8B5CF6')")
+    conn.commit()
+
+    mat = {row['nom']: row['id'] for row in conn.execute("SELECT id, nom FROM matieres").fetchall()}
+
+    # (username, password, role, nom_affiche, [matieres])
+    profs_data = [
+        ('prof',          'Prof2024!',     'prof',    'M. Koffi',      ['Mathématiques']),
+        ('prof_physique', 'Physique2024!', 'prof',    'M. Adama',      ['Physique']),
+        ('prof_anglais',  'Anglais2024!',  'prof',    'Mme. Davies',   ['Anglais']),
+        ('prof_francais', 'Francais2024!', 'prof',    'M. Mensah',     ['Français']),
+    ]
+
+    for username, password, role, nom_affiche, matieres_list in profs_data:
+        existing = conn.execute("SELECT id FROM users WHERE username=?", (username,)).fetchone()
+        if existing:
+            uid = existing['id']
+            conn.execute(
+                "UPDATE users SET role=?, nom_affiche=? WHERE username=?",
+                (role, nom_affiche, username)
+            )
+        else:
+            conn.execute(
+                "INSERT INTO users (username, password_hash, role, nom_affiche) VALUES (?, ?, ?, ?)",
+                (username, generate_password_hash(password), role, nom_affiche)
+            )
+            uid = conn.execute("SELECT id FROM users WHERE username=?", (username,)).fetchone()['id']
+        for mat_nom in matieres_list:
+            id_mat = mat.get(mat_nom)
+            if id_mat:
+                conn.execute(
+                    "INSERT OR IGNORE INTO user_matiere (id_user, id_matiere) VALUES (?, ?)",
+                    (uid, id_mat)
+                )
+
+    # inscrit tous les élèves actifs en Français
+    id_fr = mat.get('Français')
+    if id_fr:
+        for e in conn.execute("SELECT id FROM eleves WHERE actif=1").fetchall():
+            conn.execute(
+                "INSERT OR IGNORE INTO eleve_matiere (id_eleve, id_matiere) VALUES (?, ?)",
+                (e['id'], id_fr)
+            )
+
+        # notes de démo si matière vide
+        if conn.execute("SELECT COUNT(*) FROM notes WHERE id_matiere=?", (id_fr,)).fetchone()[0] == 0:
+            eleves_map = {
+                f"{row['prenom']} {row['nom']}": row['id']
+                for row in conn.execute("SELECT id, prenom, nom FROM eleves").fetchall()
+            }
+            for prenom_key, nom, dt, val, comm in NOTES_FRANCAIS_SEED:
+                prenom = PRENOMS_REELS.get(prenom_key, prenom_key)
+                eid = eleves_map.get(f"{prenom} {nom}")
+                if eid:
+                    conn.execute(
+                        "INSERT INTO notes (id_eleve, id_matiere, valeur, date, commentaire) "
+                        "VALUES (?, ?, ?, ?, ?)",
+                        (eid, id_fr, val, dt, comm)
+                    )
 
     conn.commit()
     conn.close()

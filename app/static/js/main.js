@@ -150,6 +150,53 @@ document.addEventListener('DOMContentLoaded', function () {
         setTimeout(function () { bar.style.width = target; }, 100);
     });
 
+    // ── recherche globale SC-11 ───────────────────────────────────────────────
+    var searchInput   = document.getElementById('global-search-input');
+    var searchResults = document.getElementById('global-search-results');
+    var searchTimer   = null;
+
+    function closeSearch() {
+        if (searchResults) searchResults.style.display = 'none';
+    }
+
+    if (searchInput) {
+        searchInput.addEventListener('input', function () {
+            clearTimeout(searchTimer);
+            var q = this.value.trim();
+            if (q.length < 2) { closeSearch(); return; }
+            searchTimer = setTimeout(function () {
+                fetch('/api/recherche?q=' + encodeURIComponent(q))
+                    .then(function (r) { return r.json(); })
+                    .then(function (data) {
+                        if (!data.length) {
+                            searchResults.innerHTML = '<div style="padding:12px 16px;font-size:.875rem;color:var(--text-muted)">Aucun résultat</div>';
+                        } else {
+                            searchResults.innerHTML = data.map(function (e) {
+                                var badge = e.actif ? '' : '<span style="font-size:.7rem;color:var(--text-muted);margin-left:6px">archivé</span>';
+                                return '<a href="/eleves/' + e.id + '" style="display:flex;align-items:center;gap:10px;padding:10px 16px;text-decoration:none;color:var(--text-primary);border-bottom:1px solid var(--border)"'
+                                    + ' onmouseover="this.style.background=\'var(--bg-hover)\'" onmouseout="this.style.background=\'\'">'
+                                    + '<div style="width:28px;height:28px;border-radius:8px;background:var(--primary);display:flex;align-items:center;justify-content:center;font-size:.75rem;font-weight:700;color:#fff;flex-shrink:0">'
+                                    + e.prenom[0] + e.nom[0] + '</div>'
+                                    + '<div><div style="font-weight:500;font-size:.875rem">' + e.prenom + ' ' + e.nom + badge + '</div>'
+                                    + '<div style="font-size:.75rem;color:var(--text-muted)">' + e.niveau + '</div></div>'
+                                    + '</a>';
+                            }).join('');
+                        }
+                        searchResults.style.display = 'block';
+                    })
+                    .catch(closeSearch);
+            }, 180);
+        });
+
+        searchInput.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape') { closeSearch(); this.value = ''; }
+        });
+
+        document.addEventListener('click', function (e) {
+            if (!document.getElementById('global-search-wrap').contains(e.target)) closeSearch();
+        });
+    }
+
     // ── table rows staggered entrance ─────────────────────────────────────────
     document.querySelectorAll('.data-table tbody tr').forEach(function (tr, i) {
         tr.style.opacity = '0';

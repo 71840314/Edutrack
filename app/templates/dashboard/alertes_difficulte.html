@@ -1,0 +1,64 @@
+{% extends 'base.html' %}
+{% block title %}Élèves en difficulté{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Élèves en difficulté</h1>
+        <div class="page-subtitle">{{ en_difficulte|length }} élève{{ 's' if en_difficulte|length > 1 }} détecté{{ 's' if en_difficulte|length > 1 }} — moyenne &lt; seuil ou tendance baissière</div>
+    </div>
+    <a href="{{ url_for('dashboard.index') }}" class="btn-secondary">← Retour au tableau de bord</a>
+</div>
+
+{% if en_difficulte %}
+<div class="card">
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th>Élève</th>
+                <th>Niveau</th>
+                <th>Moyenne</th>
+                <th>Score alerte</th>
+                <th>Raisons</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for e in en_difficulte %}
+            <tr>
+                <td>
+                    <div class="eleve-cell">
+                        <div class="table-avatar" style="background:var(--danger)">{{ e.prenom[0] }}{{ e.nom[0] }}</div>
+                        <div>
+                            <div class="eleve-name">{{ e.prenom }} {{ e.nom }}</div>
+                        </div>
+                    </div>
+                </td>
+                <td><span class="badge badge-neutral">{{ e.niveau }}</span></td>
+                <td>
+                    <span class="moyenne-chip moyenne-danger">{{ "%.1f"|format(e._moyenne_cache) }}/20</span>
+                </td>
+                <td>
+                    <span class="badge {% if e.get_badge() == 'danger' %}badge-danger{% else %}badge-warning{% endif %}">
+                        {{ e.score_difficulte }}
+                    </span>
+                </td>
+                <td style="font-size:.8rem;color:var(--text-muted)">
+                    {% for r in e.raisons %}
+                        <div>• {{ r }}</div>
+                    {% endfor %}
+                </td>
+                <td>
+                    <a href="{{ url_for('eleves.detail', id=e.id) }}" class="btn-secondary btn-sm">Voir la fiche</a>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% else %}
+<div class="card" style="text-align:center;padding:3rem;color:var(--text-muted)">
+    Aucun élève en difficulté actuellement.
+</div>
+{% endif %}
+{% endblock %}

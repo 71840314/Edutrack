@@ -27,12 +27,15 @@ def create_app():
 
     # ── Initialisation de la BDD au démarrage ────────────────────────────────
     with app.app_context():
-        from app.db import init_db, seed_db
+        from app.db import init_db, migrate_db, seed_db, seed_profs
         init_db()
+        migrate_db()
         seed_db()
+        seed_profs()
 
     # ── Enregistrement des blueprints ────────────────────────────────────────
     from app.routes.auth       import auth_bp
+    from app.routes.admin      import admin_bp
     from app.routes.dashboard  import dashboard_bp
     from app.routes.eleves     import eleves_bp
     from app.routes.notes      import notes_bp
@@ -44,6 +47,7 @@ def create_app():
     from app.routes.matieres   import matieres_bp
 
     app.register_blueprint(auth_bp)
+    app.register_blueprint(admin_bp)
     app.register_blueprint(dashboard_bp)
     app.register_blueprint(eleves_bp)
     app.register_blueprint(notes_bp)
@@ -67,22 +71,43 @@ def create_app():
                 continue
         return str(date_str)
 
-    # ── Context processor : alertes injectées dans tous les templates ────────
+    # ── Context processor ────────────────────────────────────────────────────
     @app.context_processor
-    def inject_alertes():
-        """Injecte nb_alertes dans le contexte de chaque template.
-
-        Returns:
-            dict: {'nb_alertes': int}
-        """
+    def inject_globals():
+        from flask import session
         from app.db import get_db
         from app.models.eleve import Eleve
         from app.services.algorithmes import detecter_eleves_en_difficulte
         db      = get_db()
         eleves  = Eleve.fetch_all(db)
         alertes = detecter_eleves_en_difficulte(db, eleves)
+
+        uid  = session.get('user_id')
+        role = session.get('role', 'prof')
+        nb_notes_attente = 0
+        if uid and role in ('prof', 'admin'):
+            if role == 'admin':
+                nb_notes_attente = db.execute(
+                    "SELECT COUNT(*) FROM notes WHERE validee=0"
+                ).fetchone()[0]
+            else:
+                nb_notes_attente = db.execute(
+                    "SELECT COUNT(*) FROM notes n "
+                    "JOIN user_matiere um ON um.id_matiere=n.id_matiere AND um.id_user=? "
+                    "WHERE n.validee=0",
+                    (uid,)
+                ).fetchone()[0]
+
         db.close()
-        return {'nb_alertes': len(alertes)}
+        matieres_noms = session.get('matieres_noms', [])
+        return {
+            'nb_alertes':           len(alertes),
+            'nb_notes_attente':     nb_notes_attente,
+            'current_role':         role,
+            'current_matieres_ids': session.get('matieres_ids', []),
+            'current_matiere_nom':  ', '.join(matieres_noms) if matieres_noms else None,
+            'current_nom_affiche':  session.get('nom_affiche', 'M. X'),
+        }
 
     # debug endpoint — vérification rapide après seed
     @app.route('/debug/stats')

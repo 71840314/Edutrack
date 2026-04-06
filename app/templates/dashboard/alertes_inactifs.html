@@ -1,0 +1,64 @@
+{% extends 'base.html' %}
+{% block title %}Élèves inactifs{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Élèves sans note récente</h1>
+        <div class="page-subtitle">{{ eleves_inactifs|length }} élève{{ 's' if eleves_inactifs|length > 1 }} sans note depuis plus de {{ seuil_inactif }} jours</div>
+    </div>
+    <a href="{{ url_for('dashboard.index') }}" class="btn-secondary">← Retour au tableau de bord</a>
+</div>
+
+{% if eleves_inactifs %}
+<div class="card">
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th>Élève</th>
+                <th>Niveau</th>
+                <th>Dernière note</th>
+                <th>Jours d'inactivité</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for e in eleves_inactifs %}
+            <tr>
+                <td>
+                    <div class="eleve-cell">
+                        <div class="table-avatar" style="background:var(--warning)">{{ e.prenom[0] }}{{ e.nom[0] }}</div>
+                        <div class="eleve-name">{{ e.prenom }} {{ e.nom }}</div>
+                    </div>
+                </td>
+                <td><span class="badge badge-neutral">{{ e.niveau }}</span></td>
+                <td style="color:var(--text-muted);font-size:.875rem">
+                    {% if e._derniere_note_cache %}
+                        {{ e._derniere_note_cache.date | date_fr }}
+                    {% else %}
+                        Aucune note
+                    {% endif %}
+                </td>
+                <td>
+                    {% if e._jours_inactif %}
+                        <span class="badge badge-warning">{{ e._jours_inactif }} j</span>
+                    {% else %}
+                        <span class="badge badge-neutral">—</span>
+                    {% endif %}
+                </td>
+                <td>
+                    <a href="{{ url_for('notes.saisir', eleve=e.id) }}" class="btn-primary btn-sm">Saisir une note</a>
+                    &nbsp;
+                    <a href="{{ url_for('eleves.detail', id=e.id) }}" class="btn-secondary btn-sm">Fiche</a>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% else %}
+<div class="card" style="text-align:center;padding:3rem;color:var(--text-muted)">
+    Tous les élèves ont des notes récentes.
+</div>
+{% endif %}
+{% endblock %}

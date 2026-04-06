@@ -17,11 +17,14 @@ sauvegarde_bp = Blueprint('sauvegarde', __name__, url_prefix='/sauvegarde')
 
 
 @sauvegarde_bp.before_request
-def require_login():
+def require_admin():
     from flask import session, redirect, url_for, flash
     if 'user_id' not in session:
         flash("Connexion requise.", "warning")
         return redirect(url_for('auth.login'))
+    if session.get('role') != 'admin':
+        flash("Accès réservé à l'administrateur.", "danger")
+        return redirect(url_for('dashboard.index'))
 
 
 # Dossier de stockage des sauvegardes (dans le répertoire racine du projet)

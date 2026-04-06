@@ -1,0 +1,36 @@
+{% extends 'base.html' %}
+{% block title %}Mon profil{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Mon profil</h1>
+        <div class="page-subtitle">{{ current_nom_affiche }} — {{ current_role | capitalize }}</div>
+    </div>
+</div>
+
+<div class="card" style="max-width:520px">
+    <div class="card-header">
+        <div class="card-title">Réinitialisation du mot de passe</div>
+    </div>
+
+    {% if reset_token %}
+    <div class="flash flash-success" style="margin-bottom:14px">
+        Votre demande a été approuvée par l'administrateur.
+    </div>
+    <a href="{{ url_for('auth.nouveau_mdp', token=reset_token) }}" class="btn-primary">
+        Changer mon mot de passe →
+    </a>
+    <p style="font-size:.8rem;color:var(--text-muted);margin-top:8px">Ce lien est valide 30 minutes.</p>
+    {% else %}
+    <p style="color:var(--text-muted);margin-bottom:14px;font-size:.9rem">
+        Pour changer votre mot de passe, envoyez une demande à l'administrateur.
+        Il devra l'approuver, puis vous pourrez définir un nouveau mot de passe ici.
+    </p>
+    <form method="POST" action="{{ url_for('auth.demander_reset') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="btn-secondary">Demander une réinitialisation</button>
+    </form>
+    {% endif %}
+</div>
+{% endblock %}

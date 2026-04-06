@@ -9,7 +9,7 @@
         <div class="page-subtitle">
             {{ eleves|length }} élève{{ 's' if eleves|length > 1 else '' }}
             {% if inclure_archives %}(archives incluses){% else %}actif{{ 's' if eleves|length > 1 else '' }}{% endif %}
-            — trié{{ 's' if eleves|length > 1 else '' }} par nom (Bubble Sort)
+            {{ 'triés' if eleves|length > 1 else '' }}
         </div>
     </div>
     <a href="{{ url_for('eleves.nouveau') }}" class="btn-primary">

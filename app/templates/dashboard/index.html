@@ -7,7 +7,7 @@
 <div class="welcome-banner" style="padding:12px 20px;margin-bottom:14px">
     <div class="welcome-text" style="flex-direction:row;align-items:center;gap:20px">
         <div>
-            <div class="welcome-greeting" style="font-size:15pt">Bonjour, M. X</div>
+            <div class="welcome-greeting" style="font-size:15pt">Bonjour, {{ current_nom_affiche }}</div>
             <div class="welcome-subtitle">{{ date_fr }} &nbsp;•&nbsp; Application locale</div>
         </div>
         <a href="{{ url_for('notes.saisir') }}" class="btn-primary"
@@ -20,33 +20,27 @@
 <!-- ── Alertes compactes (SC-4 + SC-19) ──────────────────────────────────── -->
 <div style="display:flex;flex-direction:column;gap:6px;margin-bottom:12px">
 {% if en_difficulte %}
-<div class="alert-banner" style="padding:8px 14px;margin-bottom:0">
-    <div class="alert-icon-wrap" style="width:28px;height:28px;flex-shrink:0"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--danger)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+<a href="{{ url_for('dashboard.alertes_difficulte') }}" class="alert-banner" style="padding:8px 14px;margin-bottom:0;text-decoration:none;cursor:pointer">
+    <div class="alert-icon-wrap" style="width:28px;height:28px;flex-shrink:0">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--danger)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
             <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
             <line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
-        </svg></div>
-    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-        <span class="alert-title" style="margin:0">{{ en_difficulte|length }} élève{{ 's' if en_difficulte|length > 1 }} en difficulté —</span>
-        {% for e in en_difficulte %}
-            <strong style="font-size:12px">{{ e.prenom }} {{ e.nom }}</strong>{% if not loop.last %},{% endif %}
-        {% endfor %}
+        </svg>
     </div>
-</div>
+    <span class="alert-title" style="margin:0">{{ en_difficulte|length }} élève{{ 's' if en_difficulte|length > 1 }} en difficulté</span>
+    <span style="margin-left:auto;font-size:12px;color:var(--danger);font-weight:600">Voir le détail </span>
+</a>
 {% endif %}
 {% if eleves_inactifs %}
-<div class="alert-banner" style="background:var(--warning-bg);border-color:#FDE68A;border-left-color:var(--warning);padding:8px 14px;margin-bottom:0">
+<a href="{{ url_for('dashboard.alertes_inactifs') }}" class="alert-banner" style="background:var(--warning-bg);border-color:#FDE68A;border-left-color:var(--warning);padding:8px 14px;margin-bottom:0;text-decoration:none;cursor:pointer">
     <div class="alert-icon-wrap" style="background:var(--warning-bg);width:28px;height:28px;flex-shrink:0">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--warning)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
         </svg>
     </div>
-    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-        <span class="alert-title" style="margin:0;color:var(--warning-text)">{{ eleves_inactifs|length }} sans note depuis +{{ seuil_inactif }}j —</span>
-        {% for e in eleves_inactifs %}
-            <strong style="font-size:12px;color:var(--warning-text)">{{ e.prenom }} {{ e.nom }}</strong>{% if not loop.last %},{% endif %}
-        {% endfor %}
-    </div>
-</div>
+    <span class="alert-title" style="margin:0;color:var(--warning-text)">{{ eleves_inactifs|length }} élève{{ 's' if eleves_inactifs|length > 1 }} sans note depuis +{{ seuil_inactif }}j</span>
+    <span style="margin-left:auto;font-size:12px;color:var(--warning-text);font-weight:600">Voir le détail </span>
+</a>
 {% endif %}
 </div>
 
@@ -155,7 +149,7 @@
         <div class="card-header">
             <div>
                 <div class="card-title">Statut de tous les élèves</div>
-                <div class="card-subtitle">{{ eleves|length }} élève{{ 's' if eleves|length > 1 else '' }} — triés par nom (Bubble Sort)</div>
+                <div class="card-subtitle">{{ eleves|length }} élève{{ 's' if eleves|length > 1 else '' }}</div>
             </div>
             <span class="badge badge-primary">SC-5</span>
         </div>
