@@ -80,12 +80,11 @@ def create_app():
         from app.services.algorithmes import detecter_eleves_en_difficulte
         db      = get_db()
         eleves  = Eleve.fetch_all(db)
+        uid     = session.get('user_id')
+        role    = session.get('role', 'prof')
         mats    = session.get('matieres_ids', [])
         mats_filter = mats if role in ('prof', 'adjoint') and mats else None
         alertes = detecter_eleves_en_difficulte(db, eleves, matieres_ids=mats_filter)
-
-        uid  = session.get('user_id')
-        role = session.get('role', 'prof')
         nb_notes_attente = 0
         if uid and role in ('prof', 'admin'):
             if role == 'admin':
