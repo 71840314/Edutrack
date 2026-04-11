@@ -69,7 +69,7 @@
   --text-primary:   #F1F5F9;
   --text-heading:   #F8FAFC;
   --text-secondary: #E2E8F0;
-  --text-muted:     #B0BCC9;
+  --text-muted:     #D1D9E6;
   --border:         #2D3E55;
   --border-strong:  #3E536E;
   --bg-body:        #0F172A;
@@ -1077,7 +1077,9 @@ select.form-control { cursor: pointer; }
 .flex        { display: flex; }
 .flex-center { display: flex; align-items: center; }
 .gap-8  { gap: 8px; }  .gap-12 { gap: 12px; } .gap-16 { gap: 16px; } .gap-20 { gap: 20px; }
-.text-muted     { color: var(--text-muted); }
+.text-muted     { color: var(--text-muted) !important; }
+.text-xs.text-muted { color: #374151 !important; }
+[data-theme="dark"] .text-xs.text-muted { color: #CBD5E1 !important; }
 .text-heading   { color: var(--text-heading); }
 .text-primary   { color: var(--primary); }
 .text-danger    { color: var(--danger); }
