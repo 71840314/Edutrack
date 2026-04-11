@@ -2,7 +2,7 @@
 
 document.addEventListener('DOMContentLoaded', function () {
 
-    // ── auto-dismiss flash ────────────────────────────────────────────────────
+    // auto-dismiss flash
     document.querySelectorAll('.flash').forEach(function (el) {
         setTimeout(function () {
             el.style.transition = 'opacity .35s, transform .35s';
@@ -12,7 +12,7 @@ document.addEventListener('DOMContentLoaded', function () {
         }, 4000);
     });
 
-    // ── sidebar collapse ──────────────────────────────────────────────────────
+    // sidebar collapse
     var sidebar     = document.getElementById('sidebar');
     var toggleBtn   = document.getElementById('sidebar-toggle');
     var iconCollapse = document.getElementById('toggle-icon-collapse');
@@ -33,7 +33,6 @@ document.addEventListener('DOMContentLoaded', function () {
         localStorage.setItem('edu-sidebar', collapsed ? '1' : '0');
     }
 
-    // restaure l'état au chargement
     setSidebarCollapsed(localStorage.getItem('edu-sidebar') === '1');
 
     if (toggleBtn) {
@@ -42,21 +41,20 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
-    // ── dark / light mode ─────────────────────────────────────────────────────
+    // dark / light mode
     var themeToggle = document.getElementById('theme-toggle');
 
     function setTheme(dark) {
         var theme = dark ? 'dark' : 'light';
         document.documentElement.setAttribute('data-theme', theme);
         localStorage.setItem('edu-theme', theme);
-        // met à jour les couleurs Chart.js si des charts sont présents
         if (window.Chart) {
             Chart.defaults.color = dark ? '#64748B' : '#9CA3AF';
             Chart.defaults.borderColor = dark ? '#1E293B' : '#E5E7EB';
         }
     }
 
-    // applique le thème sauvegardé (l'anti-flash dans <head> l'a déjà fait visuellement)
+    // applique le thème sauvegardé — l'anti-flash dans <head> l'a déjà fait visuellement
     var savedTheme = localStorage.getItem('edu-theme') || 'light';
     setTheme(savedTheme === 'dark');
 
@@ -67,7 +65,7 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
-    // ── modal confirmation archivage ──────────────────────────────────────────
+    // modal confirmation archivage
     var modal      = document.getElementById('confirm-modal');
     var modalTitle = document.getElementById('modal-title');
     var modalBody  = document.getElementById('modal-body');
@@ -106,7 +104,7 @@ document.addEventListener('DOMContentLoaded', function () {
         if (e.key === 'Escape') closeModal();
     });
 
-    // ── ripple on buttons ─────────────────────────────────────────────────────
+    // ripple on buttons
     document.querySelectorAll('.btn-primary, .btn-secondary, .btn-danger').forEach(function (btn) {
         btn.addEventListener('click', function (e) {
             var r = document.createElement('span');
@@ -119,7 +117,7 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     });
 
-    // ── animated counter for kpi values ──────────────────────────────────────
+    // animated counter for kpi values
     document.querySelectorAll('.kpi-value').forEach(function (el) {
         var raw    = el.textContent.trim();
         var num    = parseFloat(raw.replace(/[^0-9.]/g, ''));
@@ -143,14 +141,14 @@ document.addEventListener('DOMContentLoaded', function () {
         requestAnimationFrame(step);
     });
 
-    // ── progress bars fill from 0 ─────────────────────────────────────────────
+    // progress bars fill from 0
     document.querySelectorAll('.progress-bar').forEach(function (bar) {
         var target = bar.style.width;
         bar.style.width = '0';
         setTimeout(function () { bar.style.width = target; }, 100);
     });
 
-    // ── recherche globale SC-11 ───────────────────────────────────────────────
+    // recherche globale
     var searchInput   = document.getElementById('global-search-input');
     var searchResults = document.getElementById('global-search-results');
     var searchTimer   = null;
@@ -197,7 +195,7 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
-    // ── table rows staggered entrance ─────────────────────────────────────────
+    // table rows staggered entrance
     document.querySelectorAll('.data-table tbody tr').forEach(function (tr, i) {
         tr.style.opacity = '0';
         tr.style.transform = 'translateY(6px)';

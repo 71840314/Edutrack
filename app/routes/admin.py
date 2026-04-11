@@ -22,8 +22,6 @@ def require_admin():
         return redirect(url_for('dashboard.index'))
 
 
-# ── utils ─────────────────────────────────────────────────────────────────────
-
 def _slugify(s):
     s = unicodedata.normalize('NFKD', s.lower())
     s = ''.join(c for c in s if not unicodedata.combining(c))
@@ -46,8 +44,6 @@ def _gen_password(length=10):
     return ''.join(secrets.choice(chars) for _ in range(length))
 
 
-# ── profs ─────────────────────────────────────────────────────────────────────
-
 @admin_bp.route('/profs')
 def profs():
     db = get_db()
@@ -56,7 +52,6 @@ def profs():
         "WHERE role != 'admin' ORDER BY actif DESC, nom_affiche"
     ).fetchall()
 
-    # matières par user
     matieres_map = {}
     for row in db.execute(
         "SELECT um.id_user, m.nom, m.couleur FROM user_matiere um "
@@ -64,7 +59,6 @@ def profs():
     ).fetchall():
         matieres_map.setdefault(row['id_user'], []).append({'nom': row['nom'], 'couleur': row['couleur']})
 
-    # nb notes par user
     notes_map = {}
     for row in db.execute(
         "SELECT id_auteur, COUNT(*) as n FROM notes WHERE id_auteur IS NOT NULL GROUP BY id_auteur"
@@ -85,10 +79,10 @@ def profs():
 
 @admin_bp.route('/profs/nouveau', methods=['POST'])
 def nouveau_prof():
-    nom     = request.form.get('nom', '').strip()
-    prenom  = request.form.get('prenom', '').strip()
-    role    = request.form.get('role', 'prof')
-    mats    = request.form.getlist('matieres')  # list of matiere IDs
+    nom    = request.form.get('nom', '').strip()
+    prenom = request.form.get('prenom', '').strip()
+    role   = request.form.get('role', 'prof')
+    mats   = request.form.getlist('matieres')
 
     if not nom or not prenom:
         flash("Nom et prénom obligatoires.", "danger")
@@ -156,14 +150,11 @@ def supprimer_prof(id):
     return redirect(url_for('admin.profs'))
 
 
-# ── assignation matières ──────────────────────────────────────────────────────
-
 @admin_bp.route('/matieres')
 def matieres_assign():
     db = get_db()
     matieres = db.execute("SELECT id, nom, couleur FROM matieres ORDER BY nom").fetchall()
 
-    # profs/adjoints par matière
     profs_par_mat = {}
     for row in db.execute(
         "SELECT um.id_matiere, u.id, u.nom_affiche, u.role, u.actif "
@@ -214,8 +205,6 @@ def retirer_matiere(id_mat, id_user):
         flash("Prof retiré de la matière.", "info")
     return redirect(url_for('admin.matieres_assign'))
 
-
-# ── réinitialisations mot de passe ───────────────────────────────────────────
 
 @admin_bp.route('/resets')
 def resets():

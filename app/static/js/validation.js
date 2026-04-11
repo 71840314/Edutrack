@@ -1,12 +1,5 @@
 // validation.js — EduTrack
-// Validation côté client des formulaires (double validation JS+Python)
 
-/**
- * Validation temps réel du formulaire de saisie de note.
- * Contrôles : élève requis, matière requise, note 0-20, date non future.
- *
- * @param {string} formId - ID du formulaire à valider
- */
 function validerFormNote(formId) {
     var form = document.getElementById(formId);
     if (!form) return;
@@ -58,11 +51,9 @@ function validerFormNote(formId) {
         champDate.addEventListener('blur',   validerDate);
     }
 
-    // Réinitialise la bordure rouge des selects au changement
     if (champEleve)   champEleve.addEventListener('change',   function() { this.style.borderColor = this.value ? 'var(--success)' : ''; });
     if (champMatiere) champMatiere.addEventListener('change', function() { this.style.borderColor = this.value ? 'var(--success)' : ''; });
 
-    // Garde à la soumission
     form.addEventListener('submit', function(e) {
         var valide = true;
 
@@ -100,11 +91,9 @@ function validerFormNote(formId) {
 }
 
 /**
- * Active la validation inline sur un formulaire élève.
- * Affiche des messages d'aide en temps réel sous chaque champ.
- *
- * @param {string} formId   - ID du formulaire à valider
- * @param {Object} regles   - Règles : { nomChamp: { min, required, hint } }
+ * Validation inline sur un formulaire élève.
+ * @param {string} formId
+ * @param {Object} regles - { nomChamp: { min, required, hint } }
  */
 function validationFormEleve(formId, regles) {
     var form = document.getElementById(formId);
@@ -130,13 +119,11 @@ function validationFormEleve(formId, regles) {
                 msg = 'Minimum ' + regle.min + ' caractères.';
             }
 
-            // Style visuel du champ
             champ.style.borderColor = ok ? '' : 'var(--danger)';
             if (val.length > 0 && ok) {
                 champ.style.borderColor = 'var(--success)';
             }
 
-            // Message d'aide sous le champ
             if (hintEl) {
                 hintEl.textContent = msg;
                 hintEl.style.color = msg ? 'var(--danger)' : '';
@@ -149,7 +136,6 @@ function validationFormEleve(formId, regles) {
         champ.addEventListener('input', valider);
     });
 
-    // Validation globale à la soumission
     form.addEventListener('submit', function(e) {
         var valide = true;
         Object.keys(regles).forEach(function(nomChamp) {

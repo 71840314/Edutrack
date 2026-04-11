@@ -45,7 +45,6 @@ body {
 /* Badge moyenne — fond blanc sur fond sombre */
 .moy-badge {
     background: #FFFFFF;
-    border-radius: 8px;
     padding: 10px 18px;
     text-align: center;
     width: 120px;
@@ -85,9 +84,7 @@ body {
 
 /* badges stats matière */
 .stat-badge {
-    display: inline-block;
     padding: 3px 9px;
-    border-radius: 5px;
     text-align: center;
 }
 .stat-label { font-size: 7.5pt; font-weight: 700; text-transform: uppercase; color: #94A3B8; display: block; letter-spacing: 0.3px; }
@@ -105,9 +102,7 @@ body {
 .badge-ok-s      .stat-value, .badge-ok-s      .stat-label { color: #FFFFFF; }
 
 .tendance-badge {
-    display: inline-block;
     padding: 4px 10px;
-    border-radius: 10px;
     font-size: 8.5pt;
     font-weight: 700;
 }
@@ -127,7 +122,7 @@ body {
 .chart-title { font-size: 8pt; color: #94A3B8; text-transform: uppercase; margin-bottom: 5px; letter-spacing: 0.5px; }
 .chart-bars-table { width: 100%; border-collapse: collapse; border-bottom: 1px solid #CBD5E1; }
 .chart-bars-table td { padding: 0 2px; vertical-align: bottom; height: 48px; }
-.chart-bar-inner { border-radius: 2px 2px 0 0; width: 100%; }
+.chart-bar-inner { width: 100%; }
 .chart-dates-table { width: 100%; border-collapse: collapse; margin-top: 3px; }
 .chart-dates-table td { font-size: 7pt; color: #94A3B8; text-align: center; padding: 0 2px; }
 
@@ -158,9 +153,7 @@ table.notes-table tr:last-child td { border-bottom: none; }
 table.notes-table tr:nth-child(even) td { background: #F8FAFC; }
 
 .note-pill {
-    display: inline-block;
     padding: 2px 9px;
-    border-radius: 4px;
     font-weight: 700;
     font-size: 9.5pt;
 }
@@ -171,20 +164,15 @@ table.notes-table tr:nth-child(even) td { background: #F8FAFC; }
 /* progress bar */
 .progress-wrap {
     background: #E2E8F0;
-    border-radius: 4px;
     height: 7px;
     width: 80px;
-    overflow: hidden;
-    display: inline-block;
-    vertical-align: middle;
 }
-.progress-fill { height: 100%; border-radius: 4px; }
+.progress-fill { height: 100%; }
 
 /* ── Commentaire ─────────────────────────────────── */
 .commentaire-box {
     border: 1px solid #E2E8F0;
     border-left: 4px solid #0F172A;
-    border-radius: 0 6px 6px 0;
     padding: 12px 16px;
     margin-top: 16px;
     background: #F8FAFC;
@@ -250,11 +238,11 @@ table.notes-table tr:nth-child(even) td { background: #F8FAFC; }
 <div class="status-bar">
     <table class="status-bar-table">
         <tr>
-            <td style="width:1%">
+            <td style="width:auto">
                 <span class="status-bar-label">Matières&nbsp;: </span>
                 <span class="status-bar-value">{{ matieres | length }}</span>
             </td>
-            <td style="width:1%">
+            <td style="width:auto">
                 <span class="status-bar-label">Notes saisies&nbsp;: </span>
                 <span class="status-bar-value">{% set total = namespace(n=0) %}{% for m in matieres %}{% set total.n = total.n + m.notes|length %}{% endfor %}{{ total.n }}</span>
             </td>

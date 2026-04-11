@@ -12,11 +12,8 @@ from werkzeug.security import check_password_hash, generate_password_hash
 
 from app.db import get_db
 
-# ── Blueprint ────────────────────────────────────────────────────────────────
 auth_bp = Blueprint('auth', __name__, url_prefix='/auth')
 
-
-# ── Décorateur ───────────────────────────────────────────────────────────────
 
 def login_required(f):
     @wraps(f)
@@ -41,22 +38,8 @@ def admin_required(f):
     return decorated
 
 
-# ── Routes ───────────────────────────────────────────────────────────────────
-
 @auth_bp.route('/login', methods=['GET', 'POST'])
 def login():
-    """Affiche le formulaire de connexion (GET) et traite la soumission (POST).
-
-    POST :
-        - Récupère username et password du formulaire.
-        - Vérifie les identifiants en base (requête préparée).
-        - En cas de succès : stocke user_id et username en session, redirige vers /dashboard.
-        - En cas d'échec : affiche un message flash d'erreur.
-
-    Returns:
-        Response: Redirection ou rendu du template auth/login.html.
-    """
-    # Si déjà connecté, redirige directement vers le dashboard
     if 'user_id' in session:
         return redirect(url_for('dashboard.index'))
 

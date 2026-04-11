@@ -1,31 +1,16 @@
-"""app/__init__.py — Factory de l'application Flask EduTrack.
-
-Application locale mono-utilisateur (M. Koffi).
-Pas d'authentification requise — l'app tourne uniquement sur 127.0.0.1.
-"""
+"""app/__init__.py — Factory Flask EduTrack."""
 
 import os
 from flask import Flask
 
 
 def create_app():
-    """Crée et configure l'application Flask EduTrack.
-
-    Initialise la BDD, enregistre tous les blueprints et ajoute
-    les filtres Jinja2 utiles.
-
-    Returns:
-        Flask: Instance configurée de l'application.
-    """
     app = Flask(__name__)
-    # Clé secrète pour les sessions Flask (messages flash, CSRF)
     app.secret_key = os.environ.get('SECRET_KEY', 'edutrack-local-x-2024')
 
-    # ── CSRF (formulaires) ───────────────────────────────────────────────────
     from flask_wtf.csrf import CSRFProtect
     CSRFProtect(app)
 
-    # ── Initialisation de la BDD au démarrage ────────────────────────────────
     with app.app_context():
         from app.db import init_db, migrate_db, seed_db, seed_profs
         init_db()
@@ -33,7 +18,6 @@ def create_app():
         seed_db()
         seed_profs()
 
-    # ── Enregistrement des blueprints ────────────────────────────────────────
     from app.routes.auth       import auth_bp
     from app.routes.admin      import admin_bp
     from app.routes.dashboard  import dashboard_bp
@@ -58,7 +42,6 @@ def create_app():
     app.register_blueprint(parametres_bp)
     app.register_blueprint(matieres_bp)
 
-    # filtre date FR — gère YYYY-MM-DD et DD/MM/YYYY
     @app.template_filter('date_fr')
     def date_fr_filter(date_str):
         from datetime import datetime
@@ -71,7 +54,6 @@ def create_app():
                 continue
         return str(date_str)
 
-    # ── Context processor ────────────────────────────────────────────────────
     @app.context_processor
     def inject_globals():
         from flask import session
@@ -110,7 +92,6 @@ def create_app():
             'current_nom_affiche':  session.get('nom_affiche', 'M. X'),
         }
 
-    # debug endpoint — vérification rapide après seed
     @app.route('/debug/stats')
     def debug_stats():
         from flask import jsonify

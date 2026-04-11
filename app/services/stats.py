@@ -1,28 +1,10 @@
-"""services/stats.py — Agrégation des données pour les graphiques.
-
-Calcule les statistiques temporelles (par mois) sans ORDER BY SQL
-et sans statistics.* (conformément aux conventions IB).
-"""
+"""services/stats.py — Agrégation des données pour les graphiques."""
 
 from app.db import get_db
 
 
 def get_tendance_mensuelle(db, matieres_ids=None) -> dict:
-    """Agrège les moyennes mensuelles de la classe entière (ou d'un sous-ensemble de matières).
-
-    Parcourt toutes les notes chronologiquement et calcule pour chaque
-    mois la moyenne générale de la classe — sans SQL AVG, en Python pur.
-
-    Args:
-        db: Connexion SQLite active.
-        matieres_ids: Liste optionnelle d'IDs de matières pour filtrer.
-
-    Returns:
-        dict avec clés :
-            'labels'         (list[str])   — Mois formatés ex: ['Nov. 2025', ...]
-            'moyennes_classe' (list[float]) — Moyenne de tous les élèves actifs ce mois
-            'nb_notes'       (list[int])   — Nombre de notes ce mois
-    """
+    """Moyenne mensuelle de la classe. Retourne labels, moyennes_classe, nb_notes."""
     if matieres_ids:
         ph = ','.join('?' * len(matieres_ids))
         rows = db.execute(f"""
@@ -41,19 +23,16 @@ def get_tendance_mensuelle(db, matieres_ids=None) -> dict:
             ORDER BY n.date ASC
         """).fetchall()
 
-    # Agrégation par mois (YYYY-MM) en Python pur — pas d'ORDER BY SQL pour le calcul
-    mois_data = {}   # {'2025-11': [valeur, ...], ...}
+    mois_data = {}
 
     for row in rows:
-        mois_key = row['date'][:7]   # ex: '2025-11'
+        mois_key = row['date'][:7]
         if mois_key not in mois_data:
             mois_data[mois_key] = []
         mois_data[mois_key].append(row['valeur'])
 
-    # Tri chronologique des clés (comparaison string YYYY-MM fonctionne)
     cles_triees = sorted(mois_data.keys())
 
-    # Noms de mois en français
     _MOIS = {
         '01': 'Jan.', '02': 'Fév.', '03': 'Mar.', '04': 'Avr.',
         '05': 'Mai',  '06': 'Juin', '07': 'Juil.','08': 'Août',
@@ -67,11 +46,8 @@ def get_tendance_mensuelle(db, matieres_ids=None) -> dict:
     for cle in cles_triees:
         annee, mois = cle.split('-')
         labels.append(f"{_MOIS[mois]} {annee}")
-
         valeurs = mois_data[cle]
-        # Calcul manuel de la moyenne — pas de statistics.mean()
-        moyenne = sum(valeurs) / len(valeurs)
-        moyennes_classe.append(round(moyenne, 2))
+        moyennes_classe.append(round(sum(valeurs) / len(valeurs), 2))
         nb_notes.append(len(valeurs))
 
     return {
@@ -82,23 +58,10 @@ def get_tendance_mensuelle(db, matieres_ids=None) -> dict:
 
 
 def get_tendance_par_eleve(db, ids_eleves: list) -> dict:
-    """Calcule l'évolution mensuelle pour une sélection d'élèves.
-
-    Utilisé pour afficher les courbes multi-lignes sur la fiche élève
-    ou pour comparer les élèves en difficulté vs le reste de la classe.
-
-    Args:
-        db: Connexion SQLite active.
-        ids_eleves: Liste d'IDs d'élèves à inclure.
-
-    Returns:
-        dict {'<id_eleve>': {'label': str, 'data': list[float|None]}}
-        Les None indiquent les mois sans note pour cet élève.
-    """
+    """Évolution mensuelle pour une sélection d'élèves. Retourne labels et eleves."""
     if not ids_eleves:
         return {}
 
-    # Récupère les notes pour ces élèves spécifiques
     placeholders = ','.join('?' * len(ids_eleves))
     rows = db.execute(f"""
         SELECT n.id_eleve, e.prenom, e.nom, n.valeur, n.date
@@ -108,7 +71,6 @@ def get_tendance_par_eleve(db, ids_eleves: list) -> dict:
         ORDER BY n.date ASC
     """, ids_eleves).fetchall()
 
-    # Structure : {id_eleve: {mois_key: [valeurs]}}
     eleves_data = {}
     noms        = {}
 
@@ -124,7 +86,6 @@ def get_tendance_par_eleve(db, ids_eleves: list) -> dict:
             eleves_data[eid][mois] = []
         eleves_data[eid][mois].append(row['valeur'])
 
-    # Collecte de tous les mois présents
     tous_mois = sorted({
         mois
         for eid_data in eleves_data.values()
@@ -139,7 +100,7 @@ def get_tendance_par_eleve(db, ids_eleves: list) -> dict:
                 vals = mois_vals[mois]
                 data.append(round(sum(vals) / len(vals), 2))
             else:
-                data.append(None)   # mois sans note → point vide sur le graphique
+                data.append(None)
         result[eid] = {
             'label': noms[eid],
             'data':  data,
