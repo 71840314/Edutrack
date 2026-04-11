@@ -111,6 +111,7 @@ def saisir():
 @notes_bp.route('/<int:id>/modifier', methods=['GET', 'POST'])
 def modifier(id):
     """Modification d'une note existante."""
+    from flask import session
     db = get_db()
     row = db.execute(
         "SELECT n.*, m.nom as matiere_nom, e.id as eleve_id, e.prenom, e.nom as eleve_nom "
@@ -120,6 +121,12 @@ def modifier(id):
     if not row:
         db.close()
         abort(404)
+
+    role     = session.get('role', 'prof')
+    mats_ids = session.get('matieres_ids', [])
+    if role == 'prof' and mats_ids and row['id_matiere'] not in mats_ids:
+        db.close()
+        abort(403)
 
     if request.method == 'POST':
         valeur_str  = request.form.get('valeur', '').strip()
@@ -145,9 +152,17 @@ def modifier(id):
 @notes_bp.route('/<int:id>/supprimer', methods=['POST'])
 def supprimer(id):
     """Supprime une note et redirige vers la fiche de l'élève concerné."""
+    from flask import session
     db = get_db()
-    row = db.execute("SELECT id_eleve FROM notes WHERE id = ?", (id,)).fetchone()
+    row = db.execute("SELECT id_eleve, id_matiere FROM notes WHERE id = ?", (id,)).fetchone()
     id_eleve = row['id_eleve'] if row else None
+
+    role     = session.get('role', 'prof')
+    mats_ids = session.get('matieres_ids', [])
+    if role == 'prof' and mats_ids and row and row['id_matiere'] not in mats_ids:
+        db.close()
+        abort(403)
+
     Note.delete(db, id)
     db.close()
     flash("Note supprimée.", "info")
@@ -197,14 +212,14 @@ def en_attente():
         adjoints = []
     else:
         adjoints = db.execute(
-            "SELECT pa.id, pa.id_adjoint, pa.auto_valider, u.nom_affiche, "
+            "SELECT pa.id_adjoint, pa.auto_valider, u.nom_affiche, "
             "GROUP_CONCAT(m.nom, ', ') as matieres_noms "
             "FROM prof_adjoint pa "
             "JOIN users u ON u.id=pa.id_adjoint "
             "JOIN user_matiere um ON um.id_user=pa.id_adjoint "
             "JOIN matieres m ON m.id=um.id_matiere "
             "WHERE pa.id_prof=? "
-            "GROUP BY pa.id",
+            "GROUP BY pa.id_adjoint",
             (uid,)
         ).fetchall()
 

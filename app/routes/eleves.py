@@ -32,11 +32,26 @@ def require_login():
 @eleves_bp.route('/')
 def liste():
     """Liste des élèves avec recherche séquentielle et filtre archives."""
+    from flask import session
     db = get_db()
     inclure_archives = request.args.get('archives') == '1'
     terme = request.args.get('q', '').strip()
 
+    role      = session.get('role', 'prof')
+    mats_ids  = session.get('matieres_ids', [])
+
     eleves = Eleve.fetch_all(db, inclure_archives=inclure_archives)
+
+    # filtre : prof ne voit que ses élèves (inscrits dans sa matière)
+    if role == 'prof' and mats_ids:
+        ids_eleves_autorises = {
+            row['id_eleve']
+            for mat_id in mats_ids
+            for row in db.execute(
+                "SELECT id_eleve FROM eleve_matiere WHERE id_matiere=?", (mat_id,)
+            ).fetchall()
+        }
+        eleves = [e for e in eleves if e.id in ids_eleves_autorises]
 
     # Recherche séquentielle — Technique IB
     if terme:
@@ -70,10 +85,14 @@ PERIODES = {
 @eleves_bp.route('/<int:id>')
 def detail(id):
     """Fiche détail d'un élève — notes par matière, moyennes, progression. SC-3."""
+    from flask import session
     db = get_db()
     eleve = Eleve.fetch_by_id(db, id)
     if not eleve:
         abort(404)
+
+    role     = session.get('role', 'prof')
+    mats_ids = session.get('matieres_ids', [])
 
     # filtre période (SC-3 : période sélectionnable)
     periode_key = request.args.get('periode', 'tout')
@@ -83,6 +102,10 @@ def detail(id):
     date_min = (date.today() - timedelta(days=jours)).isoformat() if jours else None
 
     matieres = eleve.get_matieres(db)
+    # prof ne voit que sa/ses matières
+    if role == 'prof' and mats_ids:
+        matieres = [m for m in matieres if m.id in mats_ids]
+
     notes_par_matiere = []
 
     for m in matieres:
