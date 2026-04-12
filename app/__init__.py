@@ -57,11 +57,7 @@ def create_app():
     @app.context_processor
     def inject_globals():
         from flask import session
-        from app.db import get_db
-        from app.models.eleve import Eleve
-        from app.services.algorithmes import detecter_eleves_en_difficulte
 
-        db   = get_db()
         uid  = session.get('user_id')
         role = session.get('role', 'prof')
         mats = session.get('matieres_ids', [])
@@ -69,6 +65,10 @@ def create_app():
         alertes          = []
         nb_notes_attente = 0
         if uid:
+            from app.db import get_db
+            from app.models.eleve import Eleve
+            from app.services.algorithmes import detecter_eleves_en_difficulte
+            db = get_db()
             eleves      = Eleve.fetch_all(db)
             mats_filter = mats if role in ('prof', 'adjoint') and mats else None
             alertes     = detecter_eleves_en_difficulte(db, eleves, matieres_ids=mats_filter)
