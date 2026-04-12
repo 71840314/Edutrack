@@ -212,10 +212,15 @@ def resets():
 
 @admin_bp.route('/resets/<int:id>/approuver', methods=['POST'])
 def approuver_reset(id):
+    from flask import session
     db = get_db()
     row = db.execute("SELECT * FROM reset_tokens WHERE id=%s AND statut='pending'", (id,)).fetchone()
     if not row:
         flash("Demande introuvable ou déjà traitée.", "warning")
+        return redirect(url_for('admin.resets'))
+    # un admin ne peut pas approuver sa propre demande
+    if row['id_user'] == session.get('user_id'):
+        flash("Vous ne pouvez pas approuver votre propre demande de reset.", "danger")
         return redirect(url_for('admin.resets'))
     db.execute("UPDATE reset_tokens SET statut='approved' WHERE id=%s", (id,))
     db.commit()

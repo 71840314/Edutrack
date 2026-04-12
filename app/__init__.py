@@ -93,6 +93,7 @@ def create_app():
             'current_matieres_ids': mats,
             'current_matiere_nom':  ', '.join(matieres_noms) if matieres_noms else None,
             'current_nom_affiche':  session.get('nom_affiche', 'M. X'),
+            'current_username':     session.get('username', ''),
         }
 
     return app

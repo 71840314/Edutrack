@@ -45,10 +45,14 @@
             </td>
             <td>
                 {% if d.statut == 'pending' %}
-                <form method="POST" action="{{ url_for('admin.approuver_reset', id=d.id) }}">
-                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                    <button type="submit" class="btn-primary btn-sm">Approuver</button>
-                </form>
+                    {% if d.username == current_username %}
+                    <span style="font-size:.8rem;color:var(--text-muted)">Demande votre propre reset — impossible à auto-approuver</span>
+                    {% else %}
+                    <form method="POST" action="{{ url_for('admin.approuver_reset', id=d.id) }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="btn-primary btn-sm">Approuver</button>
+                    </form>
+                    {% endif %}
                 {% endif %}
             </td>
         </tr>
