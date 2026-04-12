@@ -14,4 +14,4 @@ if __name__ == '__main__':
     print("  EduTrack — Suivi de progression des élèves")
     print(f"  Ouvrez : http://localhost:{port}")
     print("=" * 50)
-    app.run(debug=True, host='127.0.0.1', port=port)
+    app.run(debug=True, host='0.0.0.0', port=port)
