@@ -87,7 +87,7 @@
             <td>{{ a.nom_affiche }}</td>
             <td style="font-size:.85rem;color:var(--text-muted)">{{ a.matieres_noms or '—' }}</td>
             <td>
-                <form method="POST" action="{{ url_for('notes.adjoints_toggle_auto', pa_id=a.id) }}">
+                <form method="POST" action="{{ url_for('notes.adjoints_toggle_auto', id_adjoint=a.id_adjoint) }}">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <button type="submit"
                             class="{% if a.auto_valider %}btn-primary{% else %}btn-secondary{% endif %} btn-sm"
@@ -97,7 +97,7 @@
                 </form>
             </td>
             <td style="text-align:right">
-                <form method="POST" action="{{ url_for('notes.adjoints_retirer', pa_id=a.id) }}">
+                <form method="POST" action="{{ url_for('notes.adjoints_retirer', id_adjoint=a.id_adjoint) }}">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <button type="submit" class="btn-danger btn-sm">Retirer</button>
                 </form>

@@ -182,13 +182,32 @@ def nouveau():
                            matieres=matieres_all, ids_eleve=set())
 
 
+def _eleve_accessible(db, id_eleve, role, mats_ids):
+    """Vérifie qu'un prof a accès à cet élève (inscrit dans au moins une de ses matières)."""
+    if role != 'prof' or not mats_ids:
+        return True
+    ph = ','.join('?' * len(mats_ids))
+    row = db.execute(
+        f"SELECT 1 FROM eleve_matiere WHERE id_eleve=? AND id_matiere IN ({ph})",
+        [id_eleve] + list(mats_ids)
+    ).fetchone()
+    return row is not None
+
+
 @eleves_bp.route('/<int:id>/modifier', methods=['GET', 'POST'])
 def modifier(id):
     """Formulaire de modification d'un élève."""
+    from flask import session
     db = get_db()
     eleve = Eleve.fetch_by_id(db, id)
     if not eleve:
         abort(404)
+
+    role     = session.get('role', 'prof')
+    mats_ids = session.get('matieres_ids', [])
+    if not _eleve_accessible(db, id, role, mats_ids):
+        db.close()
+        abort(403)
 
     matieres_all   = Matiere.fetch_all(db)
     matieres_eleve = eleve.get_matieres(db)
@@ -247,7 +266,13 @@ def matieres_json(id):
 @eleves_bp.route('/<int:id>/archiver', methods=['POST'])
 def archiver(id):
     """Archive un élève (actif → 0) sans le supprimer définitivement."""
+    from flask import session
     db = get_db()
+    role     = session.get('role', 'prof')
+    mats_ids = session.get('matieres_ids', [])
+    if not _eleve_accessible(db, id, role, mats_ids):
+        db.close()
+        abort(403)
     eleve = Eleve.fetch_by_id(db, id)
     if eleve:
         eleve.archiver(db)
@@ -259,7 +284,13 @@ def archiver(id):
 @eleves_bp.route('/<int:id>/supprimer', methods=['POST'])
 def supprimer(id):
     """Supprime définitivement un élève archivé et toutes ses notes."""
+    from flask import session
     db = get_db()
+    role     = session.get('role', 'prof')
+    mats_ids = session.get('matieres_ids', [])
+    if not _eleve_accessible(db, id, role, mats_ids):
+        db.close()
+        abort(403)
     eleve = Eleve.fetch_by_id(db, id)
     if eleve and not eleve.actif:
         nom = f"{eleve.prenom} {eleve.nom}"

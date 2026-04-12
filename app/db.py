@@ -9,14 +9,9 @@ DB_PATH = os.path.join(os.path.dirname(os.path.dirname(__file__)), 'edutrack.db'
 
 
 def get_db():
-    """Retourne une connexion SQLite vers edutrack.db.
-
-    Returns:
-        sqlite3.Connection: Connexion avec row_factory configurée pour
-            l'accès par nom de colonne.
-    """
     conn = sqlite3.connect(DB_PATH)
     conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA foreign_keys = ON")
     return conn
 
 

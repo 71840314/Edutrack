@@ -321,17 +321,17 @@ def adjoints_ajouter():
     return redirect(url_for('notes.en_attente'))
 
 
-@notes_bp.route('/adjoints/<int:pa_id>/toggle-auto', methods=['POST'])
-def adjoints_toggle_auto(pa_id):
+@notes_bp.route('/adjoints/<int:id_adjoint>/toggle-auto', methods=['POST'])
+def adjoints_toggle_auto(id_adjoint):
     from flask import session
     uid = session.get('user_id')
     db  = get_db()
-    row = db.execute("SELECT * FROM prof_adjoint WHERE id=? AND id_prof=?", (pa_id, uid)).fetchone()
+    row = db.execute("SELECT * FROM prof_adjoint WHERE id_adjoint=? AND id_prof=?", (id_adjoint, uid)).fetchone()
     if not row:
         db.close()
         abort(404)
     new_val = 0 if row['auto_valider'] else 1
-    db.execute("UPDATE prof_adjoint SET auto_valider=? WHERE id=?", (new_val, pa_id))
+    db.execute("UPDATE prof_adjoint SET auto_valider=? WHERE id_adjoint=? AND id_prof=?", (new_val, id_adjoint, uid))
     db.commit()
     db.close()
     state = "activée" if new_val else "désactivée"
@@ -339,16 +339,16 @@ def adjoints_toggle_auto(pa_id):
     return redirect(url_for('notes.en_attente'))
 
 
-@notes_bp.route('/adjoints/<int:pa_id>/retirer', methods=['POST'])
-def adjoints_retirer(pa_id):
+@notes_bp.route('/adjoints/<int:id_adjoint>/retirer', methods=['POST'])
+def adjoints_retirer(id_adjoint):
     from flask import session
     uid = session.get('user_id')
     db  = get_db()
-    row = db.execute("SELECT * FROM prof_adjoint WHERE id=? AND id_prof=?", (pa_id, uid)).fetchone()
+    row = db.execute("SELECT * FROM prof_adjoint WHERE id_adjoint=? AND id_prof=?", (id_adjoint, uid)).fetchone()
     if not row:
         db.close()
         abort(404)
-    db.execute("DELETE FROM prof_adjoint WHERE id=?", (pa_id,))
+    db.execute("DELETE FROM prof_adjoint WHERE id_adjoint=? AND id_prof=?", (id_adjoint, uid))
     db.commit()
     db.close()
     flash("Adjoint retiré.", "info")
