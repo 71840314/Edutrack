@@ -79,7 +79,6 @@ def exporter():
         db = get_db()
         db.execute("INSERT INTO sauvegardes (nom_fichier) VALUES (?)", (nom_backup,))
         db.commit()
-        db.close()
 
         flash(f"Sauvegarde créée : {nom_backup}", "success")
         return send_file(chemin_dest, as_attachment=True,
@@ -112,7 +111,6 @@ def exporter_csv():
         JOIN matieres m ON m.id = n.id_matiere
         ORDER BY e.nom, e.prenom, m.nom, n.date
     """).fetchall()
-    db.close()
 
     output = io.StringIO()
     writer = csv.writer(output, delimiter=';')

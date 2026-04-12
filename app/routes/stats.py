@@ -82,7 +82,6 @@ def index():
     ).fetchone()
     moy_generale = round(row[0], 1) if row[0] is not None else 0.0
 
-    db.close()
     return render_template(
         'stats/index.html',
         eleves=eleves_tri,

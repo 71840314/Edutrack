@@ -31,7 +31,6 @@ def liste():
         ).fetchone()
         m._nb_eleves = row[0] if row else 0
 
-    db.close()
     return render_template('matieres/index.html', matieres=matieres)
 
 
@@ -44,18 +43,15 @@ def nouvelle():
 
     if not nom:
         flash("Le nom de la matiere est obligatoire.", "danger")
-        db.close()
         return redirect(url_for('matieres.liste'))
 
     existing = db.execute("SELECT id FROM matieres WHERE nom=?", (nom,)).fetchone()
     if existing:
         flash(f"La matiere '{nom}' existe deja.", "warning")
-        db.close()
         return redirect(url_for('matieres.liste'))
 
     db.execute("INSERT INTO matieres (nom, couleur) VALUES (?, ?)", (nom, couleur))
     db.commit()
-    db.close()
     flash(f"Matiere '{nom}' creee.", "success")
     return redirect(url_for('matieres.liste'))
 
@@ -67,12 +63,10 @@ def supprimer(id):
     row = db.execute("SELECT COUNT(*) FROM notes WHERE id_matiere=?", (id,)).fetchone()
     if row and row[0] > 0:
         flash("Impossible de supprimer : des notes existent pour cette matiere.", "danger")
-        db.close()
         return redirect(url_for('matieres.liste'))
 
     db.execute("DELETE FROM eleve_matiere WHERE id_matiere=?", (id,))
     db.execute("DELETE FROM matieres WHERE id=?", (id,))
     db.commit()
-    db.close()
     flash("Matiere supprimee.", "info")
     return redirect(url_for('matieres.liste'))

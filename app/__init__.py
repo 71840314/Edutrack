@@ -54,60 +54,56 @@ def create_app():
                 continue
         return str(date_str)
 
+    # ── Fermeture automatique de la connexion DB après chaque requête ──────────
+    @app.teardown_appcontext
+    def close_db(exception=None):
+        """Ferme la connexion SQLite à la fin de chaque contexte de requête."""
+        from flask import g
+        db = g.pop('db', None)
+        if db is not None:
+            db.close()
+
     @app.context_processor
     def inject_globals():
         from flask import session
         from app.db import get_db
         from app.models.eleve import Eleve
         from app.services.algorithmes import detecter_eleves_en_difficulte
+        # get_db() utilise g — une seule connexion partagée pour toute la requête
         db      = get_db()
-        eleves  = Eleve.fetch_all(db)
         uid     = session.get('user_id')
         role    = session.get('role', 'prof')
         mats    = session.get('matieres_ids', [])
-        mats_filter = mats if role in ('prof', 'adjoint') and mats else None
-        alertes = detecter_eleves_en_difficulte(db, eleves, matieres_ids=mats_filter)
-        nb_notes_attente = 0
-        if uid and role in ('prof', 'admin'):
-            if role == 'admin':
-                nb_notes_attente = db.execute(
-                    "SELECT COUNT(*) FROM notes WHERE validee=0"
-                ).fetchone()[0]
-            else:
-                nb_notes_attente = db.execute(
-                    "SELECT COUNT(*) FROM notes n "
-                    "JOIN user_matiere um ON um.id_matiere=n.id_matiere AND um.id_user=? "
-                    "WHERE n.validee=0",
-                    (uid,)
-                ).fetchone()[0]
 
-        db.close()
+        # N'effectue les requêtes coûteuses que si l'utilisateur est connecté
+        alertes          = []
+        nb_notes_attente = 0
+        if uid:
+            eleves      = Eleve.fetch_all(db)
+            mats_filter = mats if role in ('prof', 'adjoint') and mats else None
+            alertes     = detecter_eleves_en_difficulte(db, eleves, matieres_ids=mats_filter)
+            if role in ('prof', 'admin'):
+                if role == 'admin':
+                    nb_notes_attente = db.execute(
+                        "SELECT COUNT(*) FROM notes WHERE validee=0"
+                    ).fetchone()[0]
+                else:
+                    nb_notes_attente = db.execute(
+                        "SELECT COUNT(*) FROM notes n "
+                        "JOIN user_matiere um ON um.id_matiere=n.id_matiere AND um.id_user=? "
+                        "WHERE n.validee=0",
+                        (uid,)
+                    ).fetchone()[0]
+
+        # Pas de db.close() ici — teardown_appcontext s'en charge
         matieres_noms = session.get('matieres_noms', [])
         return {
             'nb_alertes':           len(alertes),
             'nb_notes_attente':     nb_notes_attente,
             'current_role':         role,
-            'current_matieres_ids': session.get('matieres_ids', []),
+            'current_matieres_ids': mats,
             'current_matiere_nom':  ', '.join(matieres_noms) if matieres_noms else None,
             'current_nom_affiche':  session.get('nom_affiche', 'M. X'),
         }
-
-    @app.route('/debug/stats')
-    def debug_stats():
-        from flask import jsonify
-        from app.db import get_db
-        from app.models.eleve import Eleve
-        from app.services.algorithmes import detecter_eleves_en_difficulte
-        db = get_db()
-        eleves = Eleve.fetch_all(db)
-        diff = detecter_eleves_en_difficulte(db, eleves)
-        result = {
-            'nb_eleves':   db.execute("SELECT COUNT(*) FROM eleves WHERE actif=1").fetchone()[0],
-            'nb_notes':    db.execute("SELECT COUNT(*) FROM notes").fetchone()[0],
-            'nb_matieres': db.execute("SELECT COUNT(*) FROM matieres").fetchone()[0],
-            'alertes':     [f"{e.prenom} {e.nom}" for e in diff],
-        }
-        db.close()
-        return jsonify(result)
 
     return app

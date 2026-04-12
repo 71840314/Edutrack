@@ -43,7 +43,6 @@ def liste():
         else:
             e._moyenne_cache  = e.get_moyenne(db) or 0.0
             e._nb_notes_cache = len(e.get_notes(db))
-    db.close()
     return render_template('bulletins/apercu.html', eleves=eleves, is_restricted=is_restricted)
 
 
@@ -67,7 +66,6 @@ def apercu(id):
 
     bulletin = Bulletin(eleve, commentaire, periode)
     donnees  = bulletin.preparer_donnees(db, matieres_ids=mats_filter)
-    db.close()
     return render_template('bulletins/apercu_detail.html',
                            eleve=eleve,
                            donnees=donnees,
@@ -103,11 +101,9 @@ def generer_pdf(id):
 
     try:
         chemin = bulletin.generer_pdf(db, tmp.name, matieres_ids=mats_filter)
-        db.close()
         nom_fichier = f"Bulletin_{eleve.nom}_{eleve.prenom}.pdf"
         return send_file(chemin, as_attachment=True, download_name=nom_fichier,
                          mimetype='application/pdf')
     except Exception as exc:
-        db.close()
         flash(f"Erreur lors de la génération du PDF : {exc}", "danger")
         return redirect(url_for('bulletins.apercu', id=id))

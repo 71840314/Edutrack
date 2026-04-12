@@ -38,10 +38,8 @@ def index():
         except Exception:
             flash("Delai inactif invalide.", "danger")
         db.commit()
-        db.close()
         flash("Parametres sauvegardes.", "success")
         return redirect(url_for('parametres.index'))
 
     params = {row['cle']: row['valeur'] for row in db.execute("SELECT cle, valeur FROM parametres").fetchall()}
-    db.close()
     return render_template('parametres/index.html', params=params)

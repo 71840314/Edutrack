@@ -96,7 +96,6 @@ def index():
         and e._nb_notes_cache > 0
     ]
 
-    db.close()
 
     return render_template(
         'dashboard/index.html',
@@ -141,7 +140,6 @@ def alertes_difficulte():
     en_difficulte = detecter_eleves_en_difficulte(db, eleves, matieres_ids=mats_filter)
     for e in en_difficulte:
         e._moyenne_cache = moy_map.get(e.id, 0.0)
-    db.close()
     return render_template('dashboard/alertes_difficulte.html', en_difficulte=en_difficulte)
 
 
@@ -185,7 +183,6 @@ def alertes_inactifs():
             else:
                 e._jours_inactif = None
             inactifs.append(e)
-    db.close()
     return render_template('dashboard/alertes_inactifs.html', eleves_inactifs=inactifs, seuil_inactif=seuil)
 
 
@@ -202,7 +199,6 @@ def recherche():
         "ORDER BY actif DESC, nom LIMIT 10",
         (f'%{q}%', f'%{q}%', f'%{q}%')
     ).fetchall()
-    db.close()
     return jsonify([{
         'id': r['id'], 'prenom': r['prenom'], 'nom': r['nom'],
         'niveau': r['niveau'], 'actif': bool(r['actif'])

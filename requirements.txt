@@ -1,5 +1,5 @@
 flask>=3.0
 flask-wtf>=1.2
 werkzeug>=3.0
-weasyprint>=61.0
+xhtml2pdf>=0.2.11
 python-dotenv>=1.0

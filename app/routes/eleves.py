@@ -65,7 +65,6 @@ def liste():
         e._moyenne_cache = e.get_moyenne(db) or 0.0
         e._nb_notes_cache = len(e.get_notes(db))
 
-    db.close()
     return render_template(
         'eleves/liste.html',
         eleves=eleves,
@@ -130,7 +129,6 @@ def detail(id):
     diff_list = detecter_eleves_en_difficulte(db, [eleve])
     eleve_diff = diff_list[0] if diff_list else None
 
-    db.close()
     return render_template(
         'eleves/detail.html',
         eleve=eleve,
@@ -156,7 +154,6 @@ def nouveau():
 
         if not nom or not prenom or not niveau:
             flash("Nom, prénom et niveau sont obligatoires.", "danger")
-            db.close()
             return render_template('eleves/form.html', eleve=None,
                                    matieres=matieres_all, ids_eleve=set())
 
@@ -173,11 +170,9 @@ def nouveau():
             except Exception:
                 pass
 
-        db.close()
         flash(f"{prenom} {nom} a été ajouté(e) avec succès.", "success")
         return redirect(url_for('eleves.detail', id=eleve_id))
 
-    db.close()
     return render_template('eleves/form.html', eleve=None,
                            matieres=matieres_all, ids_eleve=set())
 
@@ -206,7 +201,6 @@ def modifier(id):
     role     = session.get('role', 'prof')
     mats_ids = session.get('matieres_ids', [])
     if not _eleve_accessible(db, id, role, mats_ids):
-        db.close()
         abort(403)
 
     matieres_all   = Matiere.fetch_all(db)
@@ -222,14 +216,21 @@ def modifier(id):
 
         if not nom or not prenom or not niveau:
             flash("Nom, prénom et niveau sont obligatoires.", "danger")
-            db.close()
             return render_template('eleves/form.html', eleve=eleve,
                                    matieres=matieres_all, ids_eleve=ids_eleve)
 
         Eleve.update(db, id, nom, prenom, niveau, email)
 
-        # Réinitialisation des associations matières
-        db.execute("DELETE FROM eleve_matiere WHERE id_eleve = ?", (id,))
+        # Réinitialisation partielle : un prof ne touche qu'aux matières qui lui appartiennent,
+        # afin de ne pas supprimer les associations avec d'autres matières/profs.
+        if role == 'admin' or not mats_ids:
+            db.execute("DELETE FROM eleve_matiere WHERE id_eleve = ?", (id,))
+        else:
+            ph = ','.join('?' * len(mats_ids))
+            db.execute(
+                f"DELETE FROM eleve_matiere WHERE id_eleve=? AND id_matiere IN ({ph})",
+                [id] + list(mats_ids)
+            )
         db.commit()
         for mid in matieres_ids:
             try:
@@ -241,11 +242,9 @@ def modifier(id):
             except Exception:
                 pass
 
-        db.close()
         flash(f"Profil de {prenom} {nom} mis à jour.", "success")
         return redirect(url_for('eleves.detail', id=id))
 
-    db.close()
     return render_template('eleves/form.html', eleve=eleve,
                            matieres=matieres_all, ids_eleve=ids_eleve)
 
@@ -256,10 +255,8 @@ def matieres_json(id):
     db = get_db()
     eleve = Eleve.fetch_by_id(db, id)
     if not eleve:
-        db.close()
         return jsonify([]), 404
     result = [m.to_dict() for m in eleve.get_matieres(db)]
-    db.close()
     return jsonify(result)
 
 
@@ -271,13 +268,11 @@ def archiver(id):
     role     = session.get('role', 'prof')
     mats_ids = session.get('matieres_ids', [])
     if not _eleve_accessible(db, id, role, mats_ids):
-        db.close()
         abort(403)
     eleve = Eleve.fetch_by_id(db, id)
     if eleve:
         eleve.archiver(db)
         flash(f"{eleve.prenom} {eleve.nom} a été archivé(e).", "info")
-    db.close()
     return redirect(url_for('eleves.liste'))
 
 
@@ -289,16 +284,12 @@ def supprimer(id):
     role     = session.get('role', 'prof')
     mats_ids = session.get('matieres_ids', [])
     if not _eleve_accessible(db, id, role, mats_ids):
-        db.close()
         abort(403)
     eleve = Eleve.fetch_by_id(db, id)
     if eleve and not eleve.actif:
         nom = f"{eleve.prenom} {eleve.nom}"
         Eleve.delete(db, id)
-        db.close()
         flash(f"{nom} a été supprimé(e) définitivement.", "info")
-    else:
-        db.close()
     return redirect(url_for('eleves.liste', archives='1'))
 
 
@@ -310,5 +301,4 @@ def reactiver(id):
     if eleve:
         eleve.reactiver(db)
         flash(f"{eleve.prenom} {eleve.nom} a été réactivé(e).", "success")
-    db.close()
     return redirect(url_for('eleves.detail', id=id))

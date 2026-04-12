@@ -87,7 +87,6 @@ def saisir():
 
             Note.save(db, id_eleve, id_matiere, valeur, date_note, commentaire,
                       validee=validee, id_auteur=session.get('user_id'))
-            db.close()
             if validee == 0:
                 flash("Note soumise — en attente de validation par le professeur.", "info")
             else:
@@ -97,7 +96,6 @@ def saisir():
                 return redirect(url_for('notes.saisir', eleve=id_eleve))
             return redirect(url_for('eleves.detail', id=id_eleve))
 
-    db.close()
     return render_template(
         'notes/saisie.html',
         eleves=eleves,
@@ -119,13 +117,11 @@ def modifier(id):
         "WHERE n.id=?", (id,)
     ).fetchone()
     if not row:
-        db.close()
         abort(404)
 
     role     = session.get('role', 'prof')
     mats_ids = session.get('matieres_ids', [])
     if role == 'prof' and mats_ids and row['id_matiere'] not in mats_ids:
-        db.close()
         abort(403)
 
     if request.method == 'POST':
@@ -134,18 +130,16 @@ def modifier(id):
         commentaire = request.form.get('commentaire', '').strip()
         try:
             valeur = float(valeur_str.replace(',', '.'))
-            assert 0 <= valeur <= 20
-        except Exception:
+            if not (0 <= valeur <= 20):
+                raise ValueError("Hors plage")
+        except (ValueError, TypeError):
             flash("Note invalide (0-20).", "danger")
-            db.close()
             return redirect(url_for('notes.modifier', id=id))
 
         Note.update(db, id, valeur, date_note, commentaire)
-        db.close()
         flash("Note modifiée.", "success")
         return redirect(url_for('eleves.detail', id=row['eleve_id']))
 
-    db.close()
     return render_template('notes/modifier.html', note=row)
 
 
@@ -160,11 +154,9 @@ def supprimer(id):
     role     = session.get('role', 'prof')
     mats_ids = session.get('matieres_ids', [])
     if role == 'prof' and mats_ids and row and row['id_matiere'] not in mats_ids:
-        db.close()
         abort(403)
 
     Note.delete(db, id)
-    db.close()
     flash("Note supprimée.", "info")
     if id_eleve:
         return redirect(url_for('eleves.detail', id=id_eleve))
@@ -180,7 +172,6 @@ def en_attente():
     role = session.get('role', 'prof')
 
     if role not in ('prof', 'admin'):
-        db.close()
         abort(403)
 
     # notes en attente pour les matières du prof
@@ -236,7 +227,6 @@ def en_attente():
             (uid, uid)
         ).fetchall()
 
-    db.close()
     return render_template('notes/en_attente.html',
                            notes_attente=rows,
                            adjoints=adjoints,
@@ -248,11 +238,9 @@ def valider(id):
     db = get_db()
     row = db.execute("SELECT id_eleve FROM notes WHERE id=?", (id,)).fetchone()
     if not row:
-        db.close()
         abort(404)
     db.execute("UPDATE notes SET validee=1 WHERE id=?", (id,))
     db.commit()
-    db.close()
     flash("Note validée.", "success")
     return redirect(url_for('notes.en_attente'))
 
@@ -262,11 +250,9 @@ def rejeter(id):
     db = get_db()
     row = db.execute("SELECT id_eleve FROM notes WHERE id=?", (id,)).fetchone()
     if not row:
-        db.close()
         abort(404)
     db.execute("DELETE FROM notes WHERE id=?", (id,))
     db.commit()
-    db.close()
     flash("Note rejetée et supprimée.", "info")
     return redirect(url_for('notes.en_attente'))
 
@@ -287,7 +273,6 @@ def tout_valider():
             (uid,)
         )
     db.commit()
-    db.close()
     flash("Toutes les notes en attente ont été validées.", "success")
     return redirect(url_for('notes.en_attente'))
 
@@ -308,7 +293,6 @@ def adjoints_ajouter():
         (uid, id_adjoint)
     ).fetchone()
     if not shared:
-        db.close()
         flash("Cet adjoint ne partage aucune matière avec vous.", "danger")
         return redirect(url_for('notes.en_attente'))
     db.execute(
@@ -316,7 +300,6 @@ def adjoints_ajouter():
         (uid, id_adjoint)
     )
     db.commit()
-    db.close()
     flash("Adjoint ajouté.", "success")
     return redirect(url_for('notes.en_attente'))
 
@@ -328,12 +311,10 @@ def adjoints_toggle_auto(id_adjoint):
     db  = get_db()
     row = db.execute("SELECT * FROM prof_adjoint WHERE id_adjoint=? AND id_prof=?", (id_adjoint, uid)).fetchone()
     if not row:
-        db.close()
         abort(404)
     new_val = 0 if row['auto_valider'] else 1
     db.execute("UPDATE prof_adjoint SET auto_valider=? WHERE id_adjoint=? AND id_prof=?", (new_val, id_adjoint, uid))
     db.commit()
-    db.close()
     state = "activée" if new_val else "désactivée"
     flash(f"Validation automatique {state}.", "success")
     return redirect(url_for('notes.en_attente'))
@@ -346,11 +327,9 @@ def adjoints_retirer(id_adjoint):
     db  = get_db()
     row = db.execute("SELECT * FROM prof_adjoint WHERE id_adjoint=? AND id_prof=?", (id_adjoint, uid)).fetchone()
     if not row:
-        db.close()
         abort(404)
     db.execute("DELETE FROM prof_adjoint WHERE id_adjoint=? AND id_prof=?", (id_adjoint, uid))
     db.commit()
-    db.close()
     flash("Adjoint retiré.", "info")
     return redirect(url_for('notes.en_attente'))
 
@@ -362,7 +341,6 @@ def data(id_eleve):
     from app.models.matiere import Matiere
     eleve = Eleve.fetch_by_id(db, id_eleve)
     if not eleve:
-        db.close()
         return jsonify({'error': 'Élève introuvable'}), 404
 
     matieres = eleve.get_matieres(db)
@@ -377,5 +355,4 @@ def data(id_eleve):
             'notes': [{'date': n.date, 'valeur': n.valeur} for n in notes_tri],
         })
 
-    db.close()
     return jsonify({'datasets': datasets})

@@ -66,7 +66,6 @@ def profs():
         notes_map[row['id_auteur']] = row['n']
 
     matieres_all = db.execute("SELECT id, nom, couleur FROM matieres ORDER BY nom").fetchall()
-    db.close()
 
     return render_template(
         'admin/profs.html',
@@ -109,7 +108,6 @@ def nouveau_prof():
         )
 
     db.commit()
-    db.close()
     flash(f"Compte créé — login : {username} / mdp provisoire : {password}", "success")
     return redirect(url_for('admin.profs'))
 
@@ -119,13 +117,11 @@ def toggle_prof(id):
     db = get_db()
     row = db.execute("SELECT actif, nom_affiche FROM users WHERE id=? AND role!='admin'", (id,)).fetchone()
     if not row:
-        db.close()
         flash("Utilisateur introuvable.", "danger")
         return redirect(url_for('admin.profs'))
     new_actif = 0 if row['actif'] else 1
     db.execute("UPDATE users SET actif=? WHERE id=?", (new_actif, id))
     db.commit()
-    db.close()
     etat = "réactivé" if new_actif else "désactivé"
     flash(f"{row['nom_affiche']} {etat}.", "info")
     return redirect(url_for('admin.profs'))
@@ -136,7 +132,6 @@ def supprimer_prof(id):
     db = get_db()
     row = db.execute("SELECT nom_affiche FROM users WHERE id=? AND role!='admin'", (id,)).fetchone()
     if not row:
-        db.close()
         flash("Utilisateur introuvable.", "danger")
         return redirect(url_for('admin.profs'))
     # notes restent, on retire juste l'utilisateur et ses assignations
@@ -145,7 +140,6 @@ def supprimer_prof(id):
     db.execute("DELETE FROM reset_tokens WHERE id_user=?", (id,))
     db.execute("DELETE FROM users WHERE id=?", (id,))
     db.commit()
-    db.close()
     flash(f"{row['nom_affiche']} supprimé (notes conservées).", "info")
     return redirect(url_for('admin.profs'))
 
@@ -166,7 +160,6 @@ def matieres_assign():
     all_users = db.execute(
         "SELECT id, nom_affiche, role FROM users WHERE role != 'admin' AND actif=1 ORDER BY nom_affiche"
     ).fetchall()
-    db.close()
 
     return render_template(
         'admin/matieres_assign.html',
@@ -185,7 +178,6 @@ def assigner_matiere(id_mat):
     db = get_db()
     db.execute("INSERT OR IGNORE INTO user_matiere (id_user, id_matiere) VALUES (?, ?)", (id_user, id_mat))
     db.commit()
-    db.close()
     flash("Assignation ajoutée.", "success")
     return redirect(url_for('admin.matieres_assign'))
 
@@ -198,7 +190,6 @@ def retirer_matiere(id_mat, id_user):
     ).fetchone()[0]
     db.execute("DELETE FROM user_matiere WHERE id_user=? AND id_matiere=?", (id_user, id_mat))
     db.commit()
-    db.close()
     if nb_notes > 0:
         flash(f"Prof retiré de la matière. Attention : {nb_notes} note(s) déjà saisies conservées.", "warning")
     else:
@@ -214,7 +205,6 @@ def resets():
         "FROM reset_tokens rt JOIN users u ON u.id=rt.id_user "
         "WHERE rt.statut IN ('pending','approved') ORDER BY rt.created_at DESC"
     ).fetchall()
-    db.close()
     return render_template('admin/resets.html', demandes=demandes)
 
 
@@ -223,11 +213,9 @@ def approuver_reset(id):
     db = get_db()
     row = db.execute("SELECT * FROM reset_tokens WHERE id=? AND statut='pending'", (id,)).fetchone()
     if not row:
-        db.close()
         flash("Demande introuvable ou déjà traitée.", "warning")
         return redirect(url_for('admin.resets'))
     db.execute("UPDATE reset_tokens SET statut='approved' WHERE id=?", (id,))
     db.commit()
-    db.close()
     flash("Demande approuvée. Le prof peut maintenant changer son mot de passe.", "success")
     return redirect(url_for('admin.resets'))

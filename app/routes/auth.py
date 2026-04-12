@@ -64,7 +64,6 @@ def login():
             ).fetchall():
                 matieres_ids.append(m['id'])
                 matieres_noms.append(m['nom'])
-        db.close()
 
         if row and not row['actif']:
             flash("Ce compte est désactivé. Contactez l'administrateur.", "danger")
@@ -100,7 +99,6 @@ def demander_reset():
         (session['user_id'], token)
     )
     db.commit()
-    db.close()
     flash("Demande envoyée à l'administrateur. Revenez ici une fois qu'il l'a approuvée.", "info")
     return redirect(url_for('auth.profil'))
 
@@ -115,7 +113,6 @@ def profil():
         "SELECT token FROM reset_tokens WHERE id_user=? AND statut='approved' ORDER BY created_at DESC LIMIT 1",
         (session['user_id'],)
     ).fetchone()
-    db.close()
     return render_template('auth/profil.html', reset_token=token_row['token'] if token_row else None)
 
 
@@ -128,7 +125,6 @@ def nouveau_mdp(token):
     ).fetchone()
 
     if not row:
-        db.close()
         flash("Lien invalide ou déjà utilisé.", "danger")
         return redirect(url_for('auth.login'))
 
@@ -137,7 +133,6 @@ def nouveau_mdp(token):
     if datetime.now() - created > timedelta(minutes=30):
         db.execute("UPDATE reset_tokens SET statut='expire' WHERE id=?", (row['id'],))
         db.commit()
-        db.close()
         flash("Lien expiré (30 min). Faites une nouvelle demande.", "warning")
         return redirect(url_for('auth.profil'))
 
@@ -155,12 +150,10 @@ def nouveau_mdp(token):
             )
             db.execute("UPDATE reset_tokens SET statut='used' WHERE id=?", (row['id'],))
             db.commit()
-            db.close()
             session.clear()
             flash("Mot de passe mis à jour. Reconnectez-vous.", "success")
             return redirect(url_for('auth.login'))
 
-    db.close()
     return render_template('auth/nouveau_mdp.html', token=token)
 
 
