@@ -5,9 +5,7 @@ import psycopg2
 import psycopg2.extras
 from dotenv import load_dotenv
 
-load_dotenv()
-
-DATABASE_URL = os.environ.get('DATABASE_URL')
+load_dotenv(override=True)
 
 
 class Row:
@@ -102,6 +100,6 @@ def get_db() -> DbWrapper:
     """Retourne la connexion unique pour la requête courante (Flask g)."""
     from flask import g
     if 'db' not in g:
-        conn = psycopg2.connect(DATABASE_URL)
+        conn = psycopg2.connect(os.environ.get('DATABASE_URL'))
         g.db = DbWrapper(conn)
     return g.db
