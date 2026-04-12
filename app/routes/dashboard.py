@@ -62,7 +62,6 @@ def index():
     en_difficulte  = detecter_eleves_en_difficulte(db, eleves, matieres_ids=mats_filter)
     ids_difficulte = {e.id for e in en_difficulte}
 
-    # alertes en premier, puis par nom
     eleves_tries = sorted(
         eleves,
         key=lambda e: (0 if e.id in ids_difficulte else 1, e.nom.lower())
@@ -71,7 +70,7 @@ def index():
     nb_actifs   = len(eleves)
     nb_archives = db.execute("SELECT COUNT(*) FROM eleves WHERE actif=0").fetchone()[0]
     if is_restricted:
-        ph = ','.join('?' * len(matieres_ids))
+        ph = ','.join(['%s'] * len(matieres_ids))
         nb_notes = db.execute(f"SELECT COUNT(*) FROM notes WHERE id_matiere IN ({ph})", matieres_ids).fetchone()[0]
     else:
         nb_notes = db.execute("SELECT COUNT(*) FROM notes").fetchone()[0]
@@ -95,7 +94,6 @@ def index():
         if (e._derniere_note_cache is None or str(e._derniere_note_cache.date) < date_limite)
         and e._nb_notes_cache > 0
     ]
-
 
     return render_template(
         'dashboard/index.html',
@@ -195,7 +193,7 @@ def recherche():
     db = get_db()
     rows = db.execute(
         "SELECT id, prenom, nom, niveau, actif FROM eleves "
-        "WHERE (lower(nom) LIKE ? OR lower(prenom) LIKE ? OR lower(niveau) LIKE ?) "
+        "WHERE (LOWER(nom) LIKE %s OR LOWER(prenom) LIKE %s OR LOWER(niveau) LIKE %s) "
         "ORDER BY actif DESC, nom LIMIT 10",
         (f'%{q}%', f'%{q}%', f'%{q}%')
     ).fetchall()

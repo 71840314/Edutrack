@@ -24,7 +24,6 @@ def require_login():
 
 @notes_bp.route('/saisir', methods=['GET', 'POST'])
 def saisir():
-    """Formulaire de saisie d'une note (SC-2 : < 60 secondes)."""
     from flask import session
     role         = session.get('role', 'prof')
     mats_ids     = session.get('matieres_ids', [])
@@ -33,7 +32,6 @@ def saisir():
     db = get_db()
     eleves = Eleve.fetch_all(db, inclure_archives=False)
 
-    # pré-calcul matières par élève — filtré si prof/adjoint
     eleves_matieres = {}
     for e in eleves:
         matieres = e.get_matieres(db)
@@ -56,7 +54,6 @@ def saisir():
             erreurs.append("Sélectionnez un élève.")
         if not id_matiere:
             erreurs.append("Sélectionnez une matière.")
-        # sécurité : prof/adjoint limité à ses matières
         if is_restricted and id_matiere not in mats_ids:
             erreurs.append("Vous ne pouvez saisir des notes que pour vos matières.")
         try:
@@ -73,14 +70,13 @@ def saisir():
             for msg in erreurs:
                 flash(msg, "danger")
         else:
-            # adjoint : validee=0 sauf si auto_valider activé par un prof de cette matière
             uid = session.get('user_id')
             validee = 1
             if role == 'adjoint' and uid and id_matiere:
                 row_auto = db.execute(
                     "SELECT pa.auto_valider FROM prof_adjoint pa "
-                    "JOIN user_matiere um ON um.id_user=pa.id_prof AND um.id_matiere=? "
-                    "WHERE pa.id_adjoint=? AND pa.auto_valider=1 LIMIT 1",
+                    "JOIN user_matiere um ON um.id_user=pa.id_prof AND um.id_matiere=%s "
+                    "WHERE pa.id_adjoint=%s AND pa.auto_valider=1 LIMIT 1",
                     (id_matiere, uid)
                 ).fetchone()
                 validee = 1 if row_auto else 0
@@ -108,13 +104,12 @@ def saisir():
 
 @notes_bp.route('/<int:id>/modifier', methods=['GET', 'POST'])
 def modifier(id):
-    """Modification d'une note existante."""
     from flask import session
     db = get_db()
     row = db.execute(
         "SELECT n.*, m.nom as matiere_nom, e.id as eleve_id, e.prenom, e.nom as eleve_nom "
         "FROM notes n JOIN matieres m ON m.id=n.id_matiere JOIN eleves e ON e.id=n.id_eleve "
-        "WHERE n.id=?", (id,)
+        "WHERE n.id=%s", (id,)
     ).fetchone()
     if not row:
         abort(404)
@@ -145,10 +140,9 @@ def modifier(id):
 
 @notes_bp.route('/<int:id>/supprimer', methods=['POST'])
 def supprimer(id):
-    """Supprime une note et redirige vers la fiche de l'élève concerné."""
     from flask import session
     db = get_db()
-    row = db.execute("SELECT id_eleve, id_matiere FROM notes WHERE id = ?", (id,)).fetchone()
+    row = db.execute("SELECT id_eleve, id_matiere FROM notes WHERE id = %s", (id,)).fetchone()
     id_eleve = row['id_eleve'] if row else None
 
     role     = session.get('role', 'prof')
@@ -165,7 +159,6 @@ def supprimer(id):
 
 @notes_bp.route('/en-attente')
 def en_attente():
-    """Notes en attente de validation pour le prof courant."""
     from flask import session
     db = get_db()
     uid  = session.get('user_id')
@@ -174,7 +167,6 @@ def en_attente():
     if role not in ('prof', 'admin'):
         abort(403)
 
-    # notes en attente pour les matières du prof
     if role == 'admin':
         rows = db.execute(
             "SELECT n.*, m.nom as matiere_nom, e.prenom, e.nom as eleve_nom, "
@@ -193,37 +185,33 @@ def en_attente():
             "JOIN matieres m ON m.id=n.id_matiere "
             "JOIN eleves e ON e.id=n.id_eleve "
             "LEFT JOIN users u ON u.id=n.id_auteur "
-            "JOIN user_matiere um ON um.id_matiere=n.id_matiere AND um.id_user=? "
+            "JOIN user_matiere um ON um.id_matiere=n.id_matiere AND um.id_user=%s "
             "WHERE n.validee=0 ORDER BY n.date DESC",
             (uid,)
         ).fetchall()
 
-    # adjoints liés au prof courant
     if role == 'admin':
-        adjoints = []
+        adjoints  = []
+        candidats = []
     else:
         adjoints = db.execute(
             "SELECT pa.id_adjoint, pa.auto_valider, u.nom_affiche, "
-            "GROUP_CONCAT(m.nom, ', ') as matieres_noms "
+            "STRING_AGG(m.nom, ', ') as matieres_noms "
             "FROM prof_adjoint pa "
             "JOIN users u ON u.id=pa.id_adjoint "
             "JOIN user_matiere um ON um.id_user=pa.id_adjoint "
             "JOIN matieres m ON m.id=um.id_matiere "
-            "WHERE pa.id_prof=? "
-            "GROUP BY pa.id_adjoint",
+            "WHERE pa.id_prof=%s "
+            "GROUP BY pa.id_adjoint, pa.auto_valider, u.nom_affiche",
             (uid,)
         ).fetchall()
 
-        # candidats pour ajouter un adjoint (adjoints qui partagent une matière)
-    if role == 'admin':
-        candidats = []
-    else:
         candidats = db.execute(
             "SELECT DISTINCT u.id, u.nom_affiche FROM users u "
             "JOIN user_matiere um ON um.id_user=u.id "
-            "JOIN user_matiere um2 ON um2.id_matiere=um.id_matiere AND um2.id_user=? "
+            "JOIN user_matiere um2 ON um2.id_matiere=um.id_matiere AND um2.id_user=%s "
             "WHERE u.role='adjoint' AND u.actif=1 "
-            "AND u.id NOT IN (SELECT id_adjoint FROM prof_adjoint WHERE id_prof=?)",
+            "AND u.id NOT IN (SELECT id_adjoint FROM prof_adjoint WHERE id_prof=%s)",
             (uid, uid)
         ).fetchall()
 
@@ -236,10 +224,10 @@ def en_attente():
 @notes_bp.route('/<int:id>/valider', methods=['POST'])
 def valider(id):
     db = get_db()
-    row = db.execute("SELECT id_eleve FROM notes WHERE id=?", (id,)).fetchone()
+    row = db.execute("SELECT id_eleve FROM notes WHERE id=%s", (id,)).fetchone()
     if not row:
         abort(404)
-    db.execute("UPDATE notes SET validee=1 WHERE id=?", (id,))
+    db.execute("UPDATE notes SET validee=1 WHERE id=%s", (id,))
     db.commit()
     flash("Note validée.", "success")
     return redirect(url_for('notes.en_attente'))
@@ -248,10 +236,10 @@ def valider(id):
 @notes_bp.route('/<int:id>/rejeter', methods=['POST'])
 def rejeter(id):
     db = get_db()
-    row = db.execute("SELECT id_eleve FROM notes WHERE id=?", (id,)).fetchone()
+    row = db.execute("SELECT id_eleve FROM notes WHERE id=%s", (id,)).fetchone()
     if not row:
         abort(404)
-    db.execute("DELETE FROM notes WHERE id=?", (id,))
+    db.execute("DELETE FROM notes WHERE id=%s", (id,))
     db.commit()
     flash("Note rejetée et supprimée.", "info")
     return redirect(url_for('notes.en_attente'))
@@ -269,7 +257,7 @@ def tout_valider():
     else:
         db.execute(
             "UPDATE notes SET validee=1 WHERE validee=0 AND id_matiere IN "
-            "(SELECT id_matiere FROM user_matiere WHERE id_user=?)",
+            "(SELECT id_matiere FROM user_matiere WHERE id_user=%s)",
             (uid,)
         )
     db.commit()
@@ -280,23 +268,22 @@ def tout_valider():
 @notes_bp.route('/adjoints/ajouter', methods=['POST'])
 def adjoints_ajouter():
     from flask import session
-    uid         = session.get('user_id')
-    id_adjoint  = request.form.get('id_adjoint', type=int)
+    uid        = session.get('user_id')
+    id_adjoint = request.form.get('id_adjoint', type=int)
     if not id_adjoint or not uid:
         abort(400)
     db = get_db()
-    # vérif que l'adjoint partage bien une matière
     shared = db.execute(
         "SELECT 1 FROM user_matiere um1 JOIN user_matiere um2 "
         "ON um1.id_matiere=um2.id_matiere "
-        "WHERE um1.id_user=? AND um2.id_user=?",
+        "WHERE um1.id_user=%s AND um2.id_user=%s",
         (uid, id_adjoint)
     ).fetchone()
     if not shared:
         flash("Cet adjoint ne partage aucune matière avec vous.", "danger")
         return redirect(url_for('notes.en_attente'))
     db.execute(
-        "INSERT OR IGNORE INTO prof_adjoint (id_prof, id_adjoint, auto_valider) VALUES (?,?,0)",
+        "INSERT INTO prof_adjoint (id_prof, id_adjoint, auto_valider) VALUES (%s,%s,0) ON CONFLICT DO NOTHING",
         (uid, id_adjoint)
     )
     db.commit()
@@ -309,11 +296,11 @@ def adjoints_toggle_auto(id_adjoint):
     from flask import session
     uid = session.get('user_id')
     db  = get_db()
-    row = db.execute("SELECT * FROM prof_adjoint WHERE id_adjoint=? AND id_prof=?", (id_adjoint, uid)).fetchone()
+    row = db.execute("SELECT * FROM prof_adjoint WHERE id_adjoint=%s AND id_prof=%s", (id_adjoint, uid)).fetchone()
     if not row:
         abort(404)
     new_val = 0 if row['auto_valider'] else 1
-    db.execute("UPDATE prof_adjoint SET auto_valider=? WHERE id_adjoint=? AND id_prof=?", (new_val, id_adjoint, uid))
+    db.execute("UPDATE prof_adjoint SET auto_valider=%s WHERE id_adjoint=%s AND id_prof=%s", (new_val, id_adjoint, uid))
     db.commit()
     state = "activée" if new_val else "désactivée"
     flash(f"Validation automatique {state}.", "success")
@@ -325,10 +312,10 @@ def adjoints_retirer(id_adjoint):
     from flask import session
     uid = session.get('user_id')
     db  = get_db()
-    row = db.execute("SELECT * FROM prof_adjoint WHERE id_adjoint=? AND id_prof=?", (id_adjoint, uid)).fetchone()
+    row = db.execute("SELECT * FROM prof_adjoint WHERE id_adjoint=%s AND id_prof=%s", (id_adjoint, uid)).fetchone()
     if not row:
         abort(404)
-    db.execute("DELETE FROM prof_adjoint WHERE id_adjoint=? AND id_prof=?", (id_adjoint, uid))
+    db.execute("DELETE FROM prof_adjoint WHERE id_adjoint=%s AND id_prof=%s", (id_adjoint, uid))
     db.commit()
     flash("Adjoint retiré.", "info")
     return redirect(url_for('notes.en_attente'))
@@ -336,9 +323,7 @@ def adjoints_retirer(id_adjoint):
 
 @notes_bp.route('/data/<int:id_eleve>')
 def data(id_eleve):
-    """Retourne les notes d'un élève au format JSON pour Chart.js (SC-3)."""
     db = get_db()
-    from app.models.matiere import Matiere
     eleve = Eleve.fetch_by_id(db, id_eleve)
     if not eleve:
         return jsonify({'error': 'Élève introuvable'}), 404

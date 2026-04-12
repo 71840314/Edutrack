@@ -31,7 +31,6 @@ def require_login():
 
 @eleves_bp.route('/')
 def liste():
-    """Liste des élèves avec recherche séquentielle et filtre archives."""
     from flask import session
     db = get_db()
     inclure_archives = request.args.get('archives') == '1'
@@ -42,25 +41,21 @@ def liste():
 
     eleves = Eleve.fetch_all(db, inclure_archives=inclure_archives)
 
-    # filtre : prof ne voit que ses élèves (inscrits dans sa matière)
     if role == 'prof' and mats_ids:
         ids_eleves_autorises = {
             row['id_eleve']
             for mat_id in mats_ids
             for row in db.execute(
-                "SELECT id_eleve FROM eleve_matiere WHERE id_matiere=?", (mat_id,)
+                "SELECT id_eleve FROM eleve_matiere WHERE id_matiere=%s", (mat_id,)
             ).fetchall()
         }
         eleves = [e for e in eleves if e.id in ids_eleves_autorises]
 
-    # Recherche séquentielle — Technique IB
     if terme:
         eleves = recherche_sequentielle(eleves, terme)
 
-    # Tri par nom — Bubble Sort — Technique IB
     eleves = bubble_sort_eleves(list(eleves), critere='nom')
 
-    # Enrichissement : moyenne cache pour affichage
     for e in eleves:
         e._moyenne_cache = e.get_moyenne(db) or 0.0
         e._nb_notes_cache = len(e.get_notes(db))
@@ -81,9 +76,9 @@ PERIODES = {
     'tout': ('Tout', None),
 }
 
+
 @eleves_bp.route('/<int:id>')
 def detail(id):
-    """Fiche détail d'un élève — notes par matière, moyennes, progression. SC-3."""
     from flask import session
     db = get_db()
     eleve = Eleve.fetch_by_id(db, id)
@@ -93,7 +88,6 @@ def detail(id):
     role     = session.get('role', 'prof')
     mats_ids = session.get('matieres_ids', [])
 
-    # filtre période (SC-3 : période sélectionnable)
     periode_key = request.args.get('periode', 'tout')
     if periode_key not in PERIODES:
         periode_key = 'tout'
@@ -101,7 +95,6 @@ def detail(id):
     date_min = (date.today() - timedelta(days=jours)).isoformat() if jours else None
 
     matieres = eleve.get_matieres(db)
-    # prof ne voit que sa/ses matières
     if role == 'prof' and mats_ids:
         matieres = [m for m in matieres if m.id in mats_ids]
 
@@ -119,13 +112,9 @@ def detail(id):
             prog = {'direction': 'stable', 'fiable': False, 'pente': 0.0, 'amplitude': 0.0}
 
         notes_par_matiere.append({
-            'matiere': m,
-            'notes': notes,
-            'moyenne': moy,
-            'progression': prog,
+            'matiere': m, 'notes': notes, 'moyenne': moy, 'progression': prog,
         })
 
-    # Détection difficulté — toujours sur toutes les notes (non filtrée)
     diff_list = detecter_eleves_en_difficulte(db, [eleve])
     eleve_diff = diff_list[0] if diff_list else None
 
@@ -141,7 +130,6 @@ def detail(id):
 
 @eleves_bp.route('/nouveau', methods=['GET', 'POST'])
 def nouveau():
-    """Formulaire de création d'un élève (GET) et traitement (POST)."""
     db = get_db()
     matieres_all = Matiere.fetch_all(db)
 
@@ -154,16 +142,14 @@ def nouveau():
 
         if not nom or not prenom or not niveau:
             flash("Nom, prénom et niveau sont obligatoires.", "danger")
-            return render_template('eleves/form.html', eleve=None,
-                                   matieres=matieres_all, ids_eleve=set())
+            return render_template('eleves/form.html', eleve=None, matieres=matieres_all, ids_eleve=set())
 
         eleve_id = Eleve.save(db, nom, prenom, niveau, email)
 
-        # Associations matières
         for mid in matieres_ids:
             try:
                 db.execute(
-                    "INSERT OR IGNORE INTO eleve_matiere (id_eleve, id_matiere) VALUES (?, ?)",
+                    "INSERT INTO eleve_matiere (id_eleve, id_matiere) VALUES (%s, %s) ON CONFLICT DO NOTHING",
                     (eleve_id, int(mid))
                 )
                 db.commit()
@@ -173,17 +159,15 @@ def nouveau():
         flash(f"{prenom} {nom} a été ajouté(e) avec succès.", "success")
         return redirect(url_for('eleves.detail', id=eleve_id))
 
-    return render_template('eleves/form.html', eleve=None,
-                           matieres=matieres_all, ids_eleve=set())
+    return render_template('eleves/form.html', eleve=None, matieres=matieres_all, ids_eleve=set())
 
 
 def _eleve_accessible(db, id_eleve, role, mats_ids):
-    """Vérifie qu'un prof a accès à cet élève (inscrit dans au moins une de ses matières)."""
     if role != 'prof' or not mats_ids:
         return True
-    ph = ','.join('?' * len(mats_ids))
+    ph = ','.join(['%s'] * len(mats_ids))
     row = db.execute(
-        f"SELECT 1 FROM eleve_matiere WHERE id_eleve=? AND id_matiere IN ({ph})",
+        f"SELECT 1 FROM eleve_matiere WHERE id_eleve=%s AND id_matiere IN ({ph})",
         [id_eleve] + list(mats_ids)
     ).fetchone()
     return row is not None
@@ -191,7 +175,6 @@ def _eleve_accessible(db, id_eleve, role, mats_ids):
 
 @eleves_bp.route('/<int:id>/modifier', methods=['GET', 'POST'])
 def modifier(id):
-    """Formulaire de modification d'un élève."""
     from flask import session
     db = get_db()
     eleve = Eleve.fetch_by_id(db, id)
@@ -216,26 +199,23 @@ def modifier(id):
 
         if not nom or not prenom or not niveau:
             flash("Nom, prénom et niveau sont obligatoires.", "danger")
-            return render_template('eleves/form.html', eleve=eleve,
-                                   matieres=matieres_all, ids_eleve=ids_eleve)
+            return render_template('eleves/form.html', eleve=eleve, matieres=matieres_all, ids_eleve=ids_eleve)
 
         Eleve.update(db, id, nom, prenom, niveau, email)
 
-        # Réinitialisation partielle : un prof ne touche qu'aux matières qui lui appartiennent,
-        # afin de ne pas supprimer les associations avec d'autres matières/profs.
         if role == 'admin' or not mats_ids:
-            db.execute("DELETE FROM eleve_matiere WHERE id_eleve = ?", (id,))
+            db.execute("DELETE FROM eleve_matiere WHERE id_eleve = %s", (id,))
         else:
-            ph = ','.join('?' * len(mats_ids))
+            ph = ','.join(['%s'] * len(mats_ids))
             db.execute(
-                f"DELETE FROM eleve_matiere WHERE id_eleve=? AND id_matiere IN ({ph})",
+                f"DELETE FROM eleve_matiere WHERE id_eleve=%s AND id_matiere IN ({ph})",
                 [id] + list(mats_ids)
             )
         db.commit()
         for mid in matieres_ids:
             try:
                 db.execute(
-                    "INSERT OR IGNORE INTO eleve_matiere (id_eleve, id_matiere) VALUES (?, ?)",
+                    "INSERT INTO eleve_matiere (id_eleve, id_matiere) VALUES (%s, %s) ON CONFLICT DO NOTHING",
                     (id, int(mid))
                 )
                 db.commit()
@@ -245,13 +225,11 @@ def modifier(id):
         flash(f"Profil de {prenom} {nom} mis à jour.", "success")
         return redirect(url_for('eleves.detail', id=id))
 
-    return render_template('eleves/form.html', eleve=eleve,
-                           matieres=matieres_all, ids_eleve=ids_eleve)
+    return render_template('eleves/form.html', eleve=eleve, matieres=matieres_all, ids_eleve=ids_eleve)
 
 
 @eleves_bp.route('/<int:id>/matieres')
 def matieres_json(id):
-    """Retourne les matières d'un élève au format JSON (utilisé par charts.js)."""
     db = get_db()
     eleve = Eleve.fetch_by_id(db, id)
     if not eleve:
@@ -262,7 +240,6 @@ def matieres_json(id):
 
 @eleves_bp.route('/<int:id>/archiver', methods=['POST'])
 def archiver(id):
-    """Archive un élève (actif → 0) sans le supprimer définitivement."""
     from flask import session
     db = get_db()
     role     = session.get('role', 'prof')
@@ -278,7 +255,6 @@ def archiver(id):
 
 @eleves_bp.route('/<int:id>/supprimer', methods=['POST'])
 def supprimer(id):
-    """Supprime définitivement un élève archivé et toutes ses notes."""
     from flask import session
     db = get_db()
     role     = session.get('role', 'prof')
@@ -295,7 +271,6 @@ def supprimer(id):
 
 @eleves_bp.route('/<int:id>/reactiver', methods=['POST'])
 def reactiver(id):
-    """Réactive un élève archivé."""
     db = get_db()
     eleve = Eleve.fetch_by_id(db, id)
     if eleve:

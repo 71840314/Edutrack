@@ -20,23 +20,18 @@ def require_admin():
 
 @matieres_bp.route('/')
 def liste():
-    """Liste toutes les matieres avec le nombre d'eleves associes."""
     db = get_db()
     matieres = Matiere.fetch_all(db)
-
-    # nb eleves par matiere
     for m in matieres:
         row = db.execute(
-            "SELECT COUNT(*) FROM eleve_matiere WHERE id_matiere=?", (m.id,)
+            "SELECT COUNT(*) FROM eleve_matiere WHERE id_matiere=%s", (m.id,)
         ).fetchone()
         m._nb_eleves = row[0] if row else 0
-
     return render_template('matieres/index.html', matieres=matieres)
 
 
 @matieres_bp.route('/nouvelle', methods=['POST'])
 def nouvelle():
-    """Cree une nouvelle matiere."""
     db = get_db()
     nom     = request.form.get('nom', '').strip()
     couleur = request.form.get('couleur', '#3B82F6').strip()
@@ -45,12 +40,12 @@ def nouvelle():
         flash("Le nom de la matiere est obligatoire.", "danger")
         return redirect(url_for('matieres.liste'))
 
-    existing = db.execute("SELECT id FROM matieres WHERE nom=?", (nom,)).fetchone()
+    existing = db.execute("SELECT id FROM matieres WHERE nom=%s", (nom,)).fetchone()
     if existing:
         flash(f"La matiere '{nom}' existe deja.", "warning")
         return redirect(url_for('matieres.liste'))
 
-    db.execute("INSERT INTO matieres (nom, couleur) VALUES (?, ?)", (nom, couleur))
+    db.execute("INSERT INTO matieres (nom, couleur) VALUES (%s, %s)", (nom, couleur))
     db.commit()
     flash(f"Matiere '{nom}' creee.", "success")
     return redirect(url_for('matieres.liste'))
@@ -58,15 +53,14 @@ def nouvelle():
 
 @matieres_bp.route('/<int:id>/supprimer', methods=['POST'])
 def supprimer(id):
-    """Supprime une matiere si elle n'a aucune note."""
     db = get_db()
-    row = db.execute("SELECT COUNT(*) FROM notes WHERE id_matiere=?", (id,)).fetchone()
+    row = db.execute("SELECT COUNT(*) FROM notes WHERE id_matiere=%s", (id,)).fetchone()
     if row and row[0] > 0:
         flash("Impossible de supprimer : des notes existent pour cette matiere.", "danger")
         return redirect(url_for('matieres.liste'))
 
-    db.execute("DELETE FROM eleve_matiere WHERE id_matiere=?", (id,))
-    db.execute("DELETE FROM matieres WHERE id=?", (id,))
+    db.execute("DELETE FROM eleve_matiere WHERE id_matiere=%s", (id,))
+    db.execute("DELETE FROM matieres WHERE id=%s", (id,))
     db.commit()
     flash("Matiere supprimee.", "info")
     return redirect(url_for('matieres.liste'))

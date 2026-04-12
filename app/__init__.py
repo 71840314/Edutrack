@@ -11,13 +11,6 @@ def create_app():
     from flask_wtf.csrf import CSRFProtect
     CSRFProtect(app)
 
-    with app.app_context():
-        from app.db import init_db, migrate_db, seed_db, seed_profs
-        init_db()
-        migrate_db()
-        seed_db()
-        seed_profs()
-
     from app.routes.auth       import auth_bp
     from app.routes.admin      import admin_bp
     from app.routes.dashboard  import dashboard_bp
@@ -54,10 +47,8 @@ def create_app():
                 continue
         return str(date_str)
 
-    # ── Fermeture automatique de la connexion DB après chaque requête ──────────
     @app.teardown_appcontext
     def close_db(exception=None):
-        """Ferme la connexion SQLite à la fin de chaque contexte de requête."""
         from flask import g
         db = g.pop('db', None)
         if db is not None:
@@ -69,13 +60,12 @@ def create_app():
         from app.db import get_db
         from app.models.eleve import Eleve
         from app.services.algorithmes import detecter_eleves_en_difficulte
-        # get_db() utilise g — une seule connexion partagée pour toute la requête
-        db      = get_db()
-        uid     = session.get('user_id')
-        role    = session.get('role', 'prof')
-        mats    = session.get('matieres_ids', [])
 
-        # N'effectue les requêtes coûteuses que si l'utilisateur est connecté
+        db   = get_db()
+        uid  = session.get('user_id')
+        role = session.get('role', 'prof')
+        mats = session.get('matieres_ids', [])
+
         alertes          = []
         nb_notes_attente = 0
         if uid:
@@ -90,12 +80,11 @@ def create_app():
                 else:
                     nb_notes_attente = db.execute(
                         "SELECT COUNT(*) FROM notes n "
-                        "JOIN user_matiere um ON um.id_matiere=n.id_matiere AND um.id_user=? "
+                        "JOIN user_matiere um ON um.id_matiere=n.id_matiere AND um.id_user=%s "
                         "WHERE n.validee=0",
                         (uid,)
                     ).fetchone()[0]
 
-        # Pas de db.close() ici — teardown_appcontext s'en charge
         matieres_noms = session.get('matieres_noms', [])
         return {
             'nb_alertes':           len(alertes),

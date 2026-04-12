@@ -32,7 +32,7 @@ def _gen_username(prenom, nom, db):
     base = f"{_slugify(prenom[0])}.{_slugify(nom)}"
     username = base
     i = 2
-    while db.execute("SELECT id FROM users WHERE username=?", (username,)).fetchone():
+    while db.execute("SELECT id FROM users WHERE username=%s", (username,)).fetchone():
         username = f"{base}{i}"
         i += 1
     return username
@@ -96,14 +96,14 @@ def nouveau_prof():
 
     db.execute(
         "INSERT INTO users (username, password_hash, role, nom_affiche, prenom, actif) "
-        "VALUES (?, ?, ?, ?, ?, 1)",
+        "VALUES (%s, %s, %s, %s, %s, 1)",
         (username, generate_password_hash(password), role, nom_affiche, prenom)
     )
-    uid = db.execute("SELECT id FROM users WHERE username=?", (username,)).fetchone()['id']
+    uid = db.execute("SELECT id FROM users WHERE username=%s", (username,)).fetchone()['id']
 
     for id_mat in mats:
         db.execute(
-            "INSERT OR IGNORE INTO user_matiere (id_user, id_matiere) VALUES (?, ?)",
+            "INSERT INTO user_matiere (id_user, id_matiere) VALUES (%s, %s) ON CONFLICT DO NOTHING",
             (uid, int(id_mat))
         )
 
@@ -115,12 +115,12 @@ def nouveau_prof():
 @admin_bp.route('/profs/<int:id>/toggle', methods=['POST'])
 def toggle_prof(id):
     db = get_db()
-    row = db.execute("SELECT actif, nom_affiche FROM users WHERE id=? AND role!='admin'", (id,)).fetchone()
+    row = db.execute("SELECT actif, nom_affiche FROM users WHERE id=%s AND role!='admin'", (id,)).fetchone()
     if not row:
         flash("Utilisateur introuvable.", "danger")
         return redirect(url_for('admin.profs'))
     new_actif = 0 if row['actif'] else 1
-    db.execute("UPDATE users SET actif=? WHERE id=?", (new_actif, id))
+    db.execute("UPDATE users SET actif=%s WHERE id=%s", (new_actif, id))
     db.commit()
     etat = "réactivé" if new_actif else "désactivé"
     flash(f"{row['nom_affiche']} {etat}.", "info")
@@ -130,15 +130,14 @@ def toggle_prof(id):
 @admin_bp.route('/profs/<int:id>/supprimer', methods=['POST'])
 def supprimer_prof(id):
     db = get_db()
-    row = db.execute("SELECT nom_affiche FROM users WHERE id=? AND role!='admin'", (id,)).fetchone()
+    row = db.execute("SELECT nom_affiche FROM users WHERE id=%s AND role!='admin'", (id,)).fetchone()
     if not row:
         flash("Utilisateur introuvable.", "danger")
         return redirect(url_for('admin.profs'))
-    # notes restent, on retire juste l'utilisateur et ses assignations
-    db.execute("DELETE FROM user_matiere WHERE id_user=?", (id,))
-    db.execute("DELETE FROM prof_adjoint WHERE id_prof=? OR id_adjoint=?", (id, id))
-    db.execute("DELETE FROM reset_tokens WHERE id_user=?", (id,))
-    db.execute("DELETE FROM users WHERE id=?", (id,))
+    db.execute("DELETE FROM user_matiere WHERE id_user=%s", (id,))
+    db.execute("DELETE FROM prof_adjoint WHERE id_prof=%s OR id_adjoint=%s", (id, id))
+    db.execute("DELETE FROM reset_tokens WHERE id_user=%s", (id,))
+    db.execute("DELETE FROM users WHERE id=%s", (id,))
     db.commit()
     flash(f"{row['nom_affiche']} supprimé (notes conservées).", "info")
     return redirect(url_for('admin.profs'))
@@ -176,7 +175,10 @@ def assigner_matiere(id_mat):
         flash("Sélectionnez un utilisateur.", "danger")
         return redirect(url_for('admin.matieres_assign'))
     db = get_db()
-    db.execute("INSERT OR IGNORE INTO user_matiere (id_user, id_matiere) VALUES (?, ?)", (id_user, id_mat))
+    db.execute(
+        "INSERT INTO user_matiere (id_user, id_matiere) VALUES (%s, %s) ON CONFLICT DO NOTHING",
+        (id_user, id_mat)
+    )
     db.commit()
     flash("Assignation ajoutée.", "success")
     return redirect(url_for('admin.matieres_assign'))
@@ -186,9 +188,9 @@ def assigner_matiere(id_mat):
 def retirer_matiere(id_mat, id_user):
     db = get_db()
     nb_notes = db.execute(
-        "SELECT COUNT(*) FROM notes WHERE id_matiere=? AND id_auteur=?", (id_mat, id_user)
+        "SELECT COUNT(*) FROM notes WHERE id_matiere=%s AND id_auteur=%s", (id_mat, id_user)
     ).fetchone()[0]
-    db.execute("DELETE FROM user_matiere WHERE id_user=? AND id_matiere=?", (id_user, id_mat))
+    db.execute("DELETE FROM user_matiere WHERE id_user=%s AND id_matiere=%s", (id_user, id_mat))
     db.commit()
     if nb_notes > 0:
         flash(f"Prof retiré de la matière. Attention : {nb_notes} note(s) déjà saisies conservées.", "warning")
@@ -211,11 +213,11 @@ def resets():
 @admin_bp.route('/resets/<int:id>/approuver', methods=['POST'])
 def approuver_reset(id):
     db = get_db()
-    row = db.execute("SELECT * FROM reset_tokens WHERE id=? AND statut='pending'", (id,)).fetchone()
+    row = db.execute("SELECT * FROM reset_tokens WHERE id=%s AND statut='pending'", (id,)).fetchone()
     if not row:
         flash("Demande introuvable ou déjà traitée.", "warning")
         return redirect(url_for('admin.resets'))
-    db.execute("UPDATE reset_tokens SET statut='approved' WHERE id=?", (id,))
+    db.execute("UPDATE reset_tokens SET statut='approved' WHERE id=%s", (id,))
     db.commit()
     flash("Demande approuvée. Le prof peut maintenant changer son mot de passe.", "success")
     return redirect(url_for('admin.resets'))

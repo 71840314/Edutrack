@@ -49,7 +49,7 @@ def login():
 
         db  = get_db()
         row = db.execute(
-            "SELECT id, username, password_hash, role, nom_affiche, actif FROM users WHERE username = ?",
+            "SELECT id, username, password_hash, role, nom_affiche, actif FROM users WHERE username = %s",
             (username,),
         ).fetchone()
 
@@ -59,7 +59,7 @@ def login():
             for m in db.execute(
                 "SELECT m.id, m.nom FROM matieres m "
                 "JOIN user_matiere um ON um.id_matiere=m.id "
-                "WHERE um.id_user=? ORDER BY m.nom",
+                "WHERE um.id_user=%s ORDER BY m.nom",
                 (row['id'],)
             ).fetchall():
                 matieres_ids.append(m['id'])
@@ -84,18 +84,16 @@ def login():
 
 @auth_bp.route('/profil/reset', methods=['POST'])
 def demander_reset():
-    """Prof soumet une demande de réinitialisation de mot de passe."""
     if 'user_id' not in session:
         return redirect(url_for('auth.login'))
     db = get_db()
-    # annule les demandes précédentes en attente
     db.execute(
-        "UPDATE reset_tokens SET statut='annule' WHERE id_user=? AND statut='pending'",
+        "UPDATE reset_tokens SET statut='annule' WHERE id_user=%s AND statut='pending'",
         (session['user_id'],)
     )
     token = secrets.token_urlsafe(32)
     db.execute(
-        "INSERT INTO reset_tokens (id_user, token, statut) VALUES (?, ?, 'pending')",
+        "INSERT INTO reset_tokens (id_user, token, statut) VALUES (%s, %s, 'pending')",
         (session['user_id'], token)
     )
     db.commit()
@@ -108,9 +106,8 @@ def profil():
     if 'user_id' not in session:
         return redirect(url_for('auth.login'))
     db = get_db()
-    # vérifie si une demande est approuvée
     token_row = db.execute(
-        "SELECT token FROM reset_tokens WHERE id_user=? AND statut='approved' ORDER BY created_at DESC LIMIT 1",
+        "SELECT token FROM reset_tokens WHERE id_user=%s AND statut='approved' ORDER BY created_at DESC LIMIT 1",
         (session['user_id'],)
     ).fetchone()
     return render_template('auth/profil.html', reset_token=token_row['token'] if token_row else None)
@@ -121,17 +118,18 @@ def nouveau_mdp(token):
     db = get_db()
     row = db.execute(
         "SELECT rt.id, rt.id_user, rt.created_at FROM reset_tokens rt "
-        "WHERE rt.token=? AND rt.statut='approved'", (token,)
+        "WHERE rt.token=%s AND rt.statut='approved'", (token,)
     ).fetchone()
 
     if not row:
         flash("Lien invalide ou déjà utilisé.", "danger")
         return redirect(url_for('auth.login'))
 
-    # lien valide 30 min
-    created = datetime.fromisoformat(row['created_at'])
+    created = row['created_at']
+    if hasattr(created, 'replace'):
+        created = created.replace(tzinfo=None)
     if datetime.now() - created > timedelta(minutes=30):
-        db.execute("UPDATE reset_tokens SET statut='expire' WHERE id=?", (row['id'],))
+        db.execute("UPDATE reset_tokens SET statut='expire' WHERE id=%s", (row['id'],))
         db.commit()
         flash("Lien expiré (30 min). Faites une nouvelle demande.", "warning")
         return redirect(url_for('auth.profil'))
@@ -145,10 +143,10 @@ def nouveau_mdp(token):
             flash("Les mots de passe ne correspondent pas.", "danger")
         else:
             db.execute(
-                "UPDATE users SET password_hash=? WHERE id=?",
+                "UPDATE users SET password_hash=%s WHERE id=%s",
                 (generate_password_hash(mdp), row['id_user'])
             )
-            db.execute("UPDATE reset_tokens SET statut='used' WHERE id=?", (row['id'],))
+            db.execute("UPDATE reset_tokens SET statut='used' WHERE id=%s", (row['id'],))
             db.commit()
             session.clear()
             flash("Mot de passe mis à jour. Reconnectez-vous.", "success")
@@ -159,11 +157,6 @@ def nouveau_mdp(token):
 
 @auth_bp.route('/logout')
 def logout():
-    """Déconnecte l'utilisateur et redirige vers la page de login.
-
-    Returns:
-        Response: Redirection vers /auth/login.
-    """
     session.clear()
     flash("Vous avez été déconnecté.", "info")
     return redirect(url_for('auth.login'))

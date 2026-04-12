@@ -25,21 +25,21 @@ def index():
     db = get_db()
     eleves = Eleve.fetch_all(db, inclure_archives=False)
 
-    # stats par matière — tableaux associatifs Python (technique IB)
     all_matieres = db.execute("SELECT id, nom, couleur FROM matieres").fetchall()
     if role in ('prof', 'adjoint') and mats_ids:
         matieres_rows = [m for m in all_matieres if m['id'] in mats_ids]
     else:
         matieres_rows = list(all_matieres)
+
     stats_matieres = {}
     for m in matieres_rows:
         notes_rows = db.execute(
             "SELECT n.valeur FROM notes n JOIN eleves e ON e.id=n.id_eleve "
-            "WHERE n.id_matiere=? AND e.actif=1", (m['id'],)
+            "WHERE n.id_matiere=%s AND e.actif=1", (m['id'],)
         ).fetchall()
         valeurs = [r['valeur'] for r in notes_rows]
         nb_eleves_mat = db.execute(
-            "SELECT COUNT(DISTINCT id_eleve) FROM eleve_matiere WHERE id_matiere=?",
+            "SELECT COUNT(DISTINCT id_eleve) FROM eleve_matiere WHERE id_matiere=%s",
             (m['id'],)
         ).fetchone()[0]
         stats_matieres[m['nom']] = {
@@ -49,19 +49,15 @@ def index():
             'moyenne':   round(sum(valeurs) / len(valeurs), 1) if valeurs else None,
         }
 
-    # batch query : toutes les notes actives en une seule requête
     all_notes = db.execute(
         "SELECT id_eleve, id_matiere, valeur FROM notes n "
         "JOIN eleves e ON e.id=n.id_eleve WHERE e.actif=1"
     ).fetchall()
 
-    # agrégation en Python — dict[id_eleve][id_matiere] = [valeurs]
     notes_map = {}
     for row in all_notes:
         eid, mid, val = row['id_eleve'], row['id_matiere'], row['valeur']
         notes_map.setdefault(eid, {}).setdefault(mid, []).append(val)
-
-    mat_id_to_nom = {m['id']: m['nom'] for m in matieres_rows}
 
     for e in eleves:
         e_notes = notes_map.get(e.id, {})
@@ -75,7 +71,6 @@ def index():
 
     eleves_tri = bubble_sort_eleves(list(eleves), critere='moyenne', ordre='desc')
 
-    # totaux — AVG SQL, pas de boucle Python
     nb_notes_total = db.execute("SELECT COUNT(*) FROM notes").fetchone()[0]
     row = db.execute(
         "SELECT AVG(n.valeur) FROM notes n JOIN eleves e ON e.id=n.id_eleve WHERE e.actif=1"
