@@ -1,6 +1,6 @@
 """run.py — Point d'entrée de l'application EduTrack.
 
-Application locale pour M. Koffi — pas de login requis.
+Application locale pour M.X — pas de login requis.
 """
 
 import os

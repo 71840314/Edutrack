@@ -89,15 +89,28 @@ def nouveau_prof():
     if role not in ('prof', 'adjoint'):
         role = 'prof'
 
+    from app.supabase_auth import create_user as sb_create
+    import httpx
+
     db = get_db()
     username    = _gen_username(prenom, nom, db)
     password    = _gen_password()
     nom_affiche = f"{prenom} {nom}"
+    email       = f"{username}@edutrack.local"
+
+    # créer dans Supabase Auth
+    auth_id = None
+    try:
+        result  = sb_create(email, password, metadata={'role': role, 'nom_affiche': nom_affiche})
+        auth_id = result['id']
+    except httpx.HTTPStatusError as e:
+        flash(f"Erreur Supabase Auth : {e.response.text[:120]}", "danger")
+        return redirect(url_for('admin.profs'))
 
     db.execute(
-        "INSERT INTO users (username, password_hash, role, nom_affiche, prenom, actif) "
-        "VALUES (%s, %s, %s, %s, %s, 1)",
-        (username, generate_password_hash(password), role, nom_affiche, prenom)
+        "INSERT INTO users (username, password_hash, role, nom_affiche, prenom, actif, auth_id) "
+        "VALUES (%s, %s, %s, %s, %s, 1, %s)",
+        (username, '', role, nom_affiche, prenom, auth_id)
     )
     uid = db.execute("SELECT id FROM users WHERE username=%s", (username,)).fetchone()['id']
 
