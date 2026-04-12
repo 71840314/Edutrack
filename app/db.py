@@ -9,10 +9,17 @@ DB_PATH = os.path.join(os.path.dirname(os.path.dirname(__file__)), 'edutrack.db'
 
 
 def get_db():
-    conn = sqlite3.connect(DB_PATH)
-    conn.row_factory = sqlite3.Row
-    conn.execute("PRAGMA foreign_keys = ON")
-    return conn
+    """Retourne la connexion SQLite unique pour la requête courante (via Flask g).
+
+    Une seule connexion est créée par requête HTTP et fermée automatiquement
+    à la fin de celle-ci via teardown_appcontext dans create_app().
+    """
+    from flask import g
+    if 'db' not in g:
+        g.db = sqlite3.connect(DB_PATH)
+        g.db.row_factory = sqlite3.Row
+        g.db.execute("PRAGMA foreign_keys = ON")
+    return g.db
 
 
 def init_db():
@@ -120,7 +127,6 @@ def init_db():
     conn.execute("INSERT OR IGNORE INTO parametres (cle, valeur) VALUES ('seuil_difficulte', '10.0')")
     conn.execute("INSERT OR IGNORE INTO parametres (cle, valeur) VALUES ('nb_seances_inactif', '14')")
     conn.commit()
-    conn.close()
 
 
 MATIERES = [
@@ -416,7 +422,6 @@ def seed_db():
 
     cursor.execute("SELECT COUNT(*) FROM eleves")
     if cursor.fetchone()[0] > 0:
-        conn.close()
         return
 
     # utilisateur prof (données de démo)
@@ -467,7 +472,6 @@ def seed_db():
         )
 
     conn.commit()
-    conn.close()
 
 
 NOTES_FRANCAIS_SEED = [
@@ -561,7 +565,6 @@ def migrate_db():
         )
 
     conn.commit()
-    conn.close()
 
 
 def seed_profs():
@@ -639,4 +642,3 @@ def seed_profs():
                     )
 
     conn.commit()
-    conn.close()
