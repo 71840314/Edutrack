@@ -1,11 +1,14 @@
 """app/db.py — Connexion PostgreSQL (Supabase) via psycopg2."""
 
 import os
+import pathlib
 import psycopg2
 import psycopg2.extras
 from dotenv import load_dotenv
 
-load_dotenv(override=True)
+# chemin absolu vers le .env (evite les pbm de CWD avec le reloader)
+_ENV_PATH = pathlib.Path(__file__).resolve().parent.parent / '.env'
+load_dotenv(_ENV_PATH, override=True)
 
 
 class Row:
