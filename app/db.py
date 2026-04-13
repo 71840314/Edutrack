@@ -129,12 +129,27 @@ def release_db(exception=None):
     from flask import g
     conn = g.pop('_db_conn', None)
     g.pop('db', None)
-    if conn is not None:
+    if conn is None:
+        return
+    # si la connexion est déjà fermée (erreur psycopg2), on la jette
+    if conn.closed:
+        try:
+            _get_pool().putconn(conn, close=True)
+        except Exception:
+            pass
+        return
+    try:
         if exception:
             conn.rollback()
         else:
-            try:
-                conn.commit()
-            except Exception:
-                conn.rollback()
-        _get_pool().putconn(conn)
+            conn.commit()
+    except Exception:
+        try:
+            conn.rollback()
+        except Exception:
+            pass
+    finally:
+        try:
+            _get_pool().putconn(conn)
+        except Exception:
+            pass
