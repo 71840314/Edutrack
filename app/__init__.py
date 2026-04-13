@@ -62,32 +62,57 @@ def create_app():
         role = session.get('role', 'prof')
         mats = session.get('matieres_ids', [])
 
-        alertes          = []
+        nb_alertes       = 0
         nb_notes_attente = 0
+
         if uid:
             from app.db import get_db
-            from app.models.eleve import Eleve
-            from app.services.algorithmes import detecter_eleves_en_difficulte
             db = get_db()
-            eleves      = Eleve.fetch_all(db)
-            mats_filter = mats if role in ('prof', 'adjoint') and mats else None
-            alertes     = detecter_eleves_en_difficulte(db, eleves, matieres_ids=mats_filter)
-            if role in ('prof', 'admin'):
-                if role == 'admin':
-                    nb_notes_attente = db.execute(
-                        "SELECT COUNT(*) FROM notes WHERE validee=0"
-                    ).fetchone()[0]
-                else:
-                    nb_notes_attente = db.execute(
-                        "SELECT COUNT(*) FROM notes n "
-                        "JOIN user_matiere um ON um.id_matiere=n.id_matiere AND um.id_user=%s "
-                        "WHERE n.validee=0",
-                        (uid,)
-                    ).fetchone()[0]
+
+            # seuil de difficulté
+            row_s = db.execute("SELECT valeur FROM parametres WHERE cle='seuil_difficulte'").fetchone()
+            seuil = float(row_s['valeur']) if row_s else 10.0
+
+            # COUNT alertes via SQL (window function) — remplace Eleve.fetch_all + boucle
+            if role in ('prof', 'adjoint') and mats:
+                ph = ','.join(['%s'] * len(mats))
+                nb_alertes = db.execute(f"""
+                    SELECT COUNT(*) FROM (
+                        SELECT id_eleve FROM (
+                            SELECT id_eleve, valeur,
+                                   ROW_NUMBER() OVER (PARTITION BY id_eleve ORDER BY date DESC) AS rn
+                            FROM notes WHERE validee=1 AND id_matiere IN ({ph})
+                        ) r WHERE rn <= 4
+                        GROUP BY id_eleve HAVING AVG(valeur) < %s
+                    ) sub
+                """, (*mats, seuil)).fetchone()[0]
+            else:
+                nb_alertes = db.execute("""
+                    SELECT COUNT(*) FROM (
+                        SELECT id_eleve FROM (
+                            SELECT id_eleve, valeur,
+                                   ROW_NUMBER() OVER (PARTITION BY id_eleve ORDER BY date DESC) AS rn
+                            FROM notes WHERE validee=1
+                        ) r WHERE rn <= 4
+                        GROUP BY id_eleve HAVING AVG(valeur) < %s
+                    ) sub
+                """, (seuil,)).fetchone()[0]
+
+            if role == 'admin':
+                nb_notes_attente = db.execute(
+                    "SELECT COUNT(*) FROM notes WHERE validee=0"
+                ).fetchone()[0]
+            elif role == 'prof':
+                nb_notes_attente = db.execute(
+                    "SELECT COUNT(*) FROM notes n "
+                    "JOIN user_matiere um ON um.id_matiere=n.id_matiere AND um.id_user=%s "
+                    "WHERE n.validee=0",
+                    (uid,)
+                ).fetchone()[0]
 
         matieres_noms = session.get('matieres_noms', [])
         return {
-            'nb_alertes':           len(alertes),
+            'nb_alertes':           nb_alertes,
             'nb_notes_attente':     nb_notes_attente,
             'current_role':         role,
             'current_matieres_ids': mats,

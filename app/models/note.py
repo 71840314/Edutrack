@@ -29,6 +29,36 @@ class Note:
         return [Note(r['id'], r['id_eleve'], r['id_matiere'], r['valeur'], r['date'], r['commentaire'] or '') for r in rows]
 
     @staticmethod
+    def fetch_recentes_all(db, n=4, matieres_ids=None):
+        """Retourne les n dernières notes par élève en une seule requête (window function)."""
+        if matieres_ids:
+            ph = ','.join(['%s'] * len(matieres_ids))
+            rows = db.execute(f"""
+                SELECT id, id_eleve, id_matiere, valeur, date, commentaire
+                FROM (
+                    SELECT *, ROW_NUMBER() OVER (PARTITION BY id_eleve ORDER BY date DESC) as rn
+                    FROM notes WHERE validee=1 AND id_matiere IN ({ph})
+                ) ranked WHERE rn <= %s
+                ORDER BY id_eleve, date ASC
+            """, (*matieres_ids, n)).fetchall()
+        else:
+            rows = db.execute("""
+                SELECT id, id_eleve, id_matiere, valeur, date, commentaire
+                FROM (
+                    SELECT *, ROW_NUMBER() OVER (PARTITION BY id_eleve ORDER BY date DESC) as rn
+                    FROM notes WHERE validee=1
+                ) ranked WHERE rn <= %s
+                ORDER BY id_eleve, date ASC
+            """, (n,)).fetchall()
+        result = {}
+        for r in rows:
+            eid = r['id_eleve']
+            if eid not in result:
+                result[eid] = []
+            result[eid].append(Note(r['id'], r['id_eleve'], r['id_matiere'], r['valeur'], r['date'], r['commentaire'] or ''))
+        return result
+
+    @staticmethod
     def fetch_recentes(db, id_eleve, n=4, matieres_ids=None):
         if matieres_ids:
             ph = ','.join(['%s'] * len(matieres_ids))

@@ -108,15 +108,19 @@ def calculer_progression(valeurs: list) -> dict:
     }
 
 
-def detecter_eleves_en_difficulte(db, eleves: list, seuil: float = None, matieres_ids=None) -> list:
+def detecter_eleves_en_difficulte(db, eleves: list, seuil: float = None, matieres_ids=None, notes_map=None) -> list:
     """Détecte les élèves en difficulté selon deux critères :
     A — moyenne récente < seuil, B — tendance en baisse fiable.
+    notes_map optionnel : dict[id_eleve -> list[Note]] pré-chargé (évite N requêtes).
     """
-    # imports locaux pour éviter les imports circulaires
     from app.models.eleve import EleveEnDifficulte
     from app.models.note import Note
 
     seuil_actif = seuil if seuil is not None else SEUIL_DIFFICULTE
+
+    # fetch all at once if not provided
+    if notes_map is None:
+        notes_map = Note.fetch_recentes_all(db, n=NB_NOTES_ALERTE, matieres_ids=matieres_ids)
 
     eleves_en_difficulte = []
 
@@ -124,7 +128,7 @@ def detecter_eleves_en_difficulte(db, eleves: list, seuil: float = None, matiere
         raisons = []
         score   = 0.0
 
-        notes_recentes = Note.fetch_recentes(db, eleve.id, n=NB_NOTES_ALERTE, matieres_ids=matieres_ids)
+        notes_recentes = notes_map.get(eleve.id, [])
         valeurs = [note.valeur for note in notes_recentes]
 
         if len(valeurs) < 2:
