@@ -1,14 +1,28 @@
-"""app/db.py — Connexion PostgreSQL (Supabase) via psycopg2."""
+"""app/db.py — Connexion PostgreSQL (Supabase) via psycopg2 + pool."""
 
 import os
 import pathlib
 import psycopg2
 import psycopg2.extras
+import psycopg2.pool
 from dotenv import load_dotenv
 
 # chemin absolu vers le .env (evite les pbm de CWD avec le reloader)
 _ENV_PATH = pathlib.Path(__file__).resolve().parent.parent / '.env'
 load_dotenv(_ENV_PATH, override=True)
+
+_pool: psycopg2.pool.ThreadedConnectionPool | None = None
+
+
+def _get_pool() -> psycopg2.pool.ThreadedConnectionPool:
+    global _pool
+    if _pool is None or _pool.closed:
+        _pool = psycopg2.pool.ThreadedConnectionPool(
+            minconn=2,
+            maxconn=10,
+            dsn=os.environ.get('DATABASE_URL'),
+        )
+    return _pool
 
 
 class Row:
@@ -100,9 +114,27 @@ class DbWrapper:
 
 
 def get_db() -> DbWrapper:
-    """Retourne la connexion unique pour la requête courante (Flask g)."""
+    """Retourne la connexion pour la requête courante (prise dans le pool)."""
     from flask import g
     if 'db' not in g:
-        conn = psycopg2.connect(os.environ.get('DATABASE_URL'))
+        conn = _get_pool().getconn()
+        conn.autocommit = False
         g.db = DbWrapper(conn)
+        g._db_conn = conn  # garde la ref pour putconn
     return g.db
+
+
+def release_db(exception=None):
+    """Remet la connexion dans le pool à la fin de la requête Flask."""
+    from flask import g
+    conn = g.pop('_db_conn', None)
+    g.pop('db', None)
+    if conn is not None:
+        if exception:
+            conn.rollback()
+        else:
+            try:
+                conn.commit()
+            except Exception:
+                conn.rollback()
+        _get_pool().putconn(conn)

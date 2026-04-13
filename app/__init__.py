@@ -49,10 +49,8 @@ def create_app():
 
     @app.teardown_appcontext
     def close_db(exception=None):
-        from flask import g
-        db = g.pop('db', None)
-        if db is not None:
-            db.close()
+        from app.db import release_db
+        release_db(exception)
 
     @app.context_processor
     def inject_globals():

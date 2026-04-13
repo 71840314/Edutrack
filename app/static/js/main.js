@@ -183,7 +183,7 @@ document.addEventListener('DOMContentLoaded', function () {
                         searchResults.style.display = 'block';
                     })
                     .catch(closeSearch);
-            }, 180);
+            }, 350);
         });
 
         searchInput.addEventListener('keydown', function (e) {
@@ -195,15 +195,6 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
-    // table rows staggered entrance
-    document.querySelectorAll('.data-table tbody tr').forEach(function (tr, i) {
-        tr.style.opacity = '0';
-        tr.style.transform = 'translateY(6px)';
-        tr.style.transition = 'opacity .2s ease, transform .2s ease';
-        setTimeout(function () {
-            tr.style.opacity   = '1';
-            tr.style.transform = 'translateY(0)';
-        }, 60 + i * 25);
-    });
+    // stagger géré en CSS via @keyframes _rowIn dans style.css
 
 });
