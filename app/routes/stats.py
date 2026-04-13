@@ -31,22 +31,43 @@ def index():
     else:
         matieres_rows = list(all_matieres)
 
+    # 2 requêtes GROUP BY au lieu de 2 par matière
+    if role in ('prof', 'adjoint') and mats_ids:
+        ph = ','.join(['%s'] * len(mats_ids))
+        note_stats_rows = db.execute(f"""
+            SELECT n.id_matiere, COUNT(*) AS nb_notes, AVG(n.valeur) AS moyenne
+            FROM notes n JOIN eleves e ON e.id=n.id_eleve
+            WHERE n.id_matiere IN ({ph}) AND e.actif=1 AND n.validee=1
+            GROUP BY n.id_matiere
+        """, mats_ids).fetchall()
+        eleve_count_rows = db.execute(f"""
+            SELECT id_matiere, COUNT(DISTINCT id_eleve) AS nb_eleves
+            FROM eleve_matiere WHERE id_matiere IN ({ph})
+            GROUP BY id_matiere
+        """, mats_ids).fetchall()
+    else:
+        note_stats_rows = db.execute("""
+            SELECT n.id_matiere, COUNT(*) AS nb_notes, AVG(n.valeur) AS moyenne
+            FROM notes n JOIN eleves e ON e.id=n.id_eleve
+            WHERE e.actif=1 AND n.validee=1
+            GROUP BY n.id_matiere
+        """).fetchall()
+        eleve_count_rows = db.execute("""
+            SELECT id_matiere, COUNT(DISTINCT id_eleve) AS nb_eleves
+            FROM eleve_matiere GROUP BY id_matiere
+        """).fetchall()
+
+    note_stats_map  = {r['id_matiere']: r for r in note_stats_rows}
+    eleve_count_map = {r['id_matiere']: r['nb_eleves'] for r in eleve_count_rows}
+
     stats_matieres = {}
     for m in matieres_rows:
-        notes_rows = db.execute(
-            "SELECT n.valeur FROM notes n JOIN eleves e ON e.id=n.id_eleve "
-            "WHERE n.id_matiere=%s AND e.actif=1", (m['id'],)
-        ).fetchall()
-        valeurs = [r['valeur'] for r in notes_rows]
-        nb_eleves_mat = db.execute(
-            "SELECT COUNT(DISTINCT id_eleve) FROM eleve_matiere WHERE id_matiere=%s",
-            (m['id'],)
-        ).fetchone()[0]
+        ns = note_stats_map.get(m['id'])
         stats_matieres[m['nom']] = {
             'couleur':   m['couleur'],
-            'nb_notes':  len(valeurs),
-            'nb_eleves': nb_eleves_mat,
-            'moyenne':   round(sum(valeurs) / len(valeurs), 1) if valeurs else None,
+            'nb_notes':  int(ns['nb_notes']) if ns else 0,
+            'nb_eleves': eleve_count_map.get(m['id'], 0),
+            'moyenne':   round(float(ns['moyenne']), 1) if ns and ns['moyenne'] else None,
         }
 
     all_notes = db.execute(

@@ -39,26 +39,49 @@ def liste():
     role      = session.get('role', 'prof')
     mats_ids  = session.get('matieres_ids', [])
 
-    eleves = Eleve.fetch_all(db, inclure_archives=inclure_archives)
+    # eleves + stats agrégés en une seule requête
+    if role in ('prof', 'adjoint') and mats_ids:
+        ph = ','.join(['%s'] * len(mats_ids))
+        actif_cond = "" if inclure_archives else "AND e.actif=1"
+        rows = db.execute(f"""
+            SELECT DISTINCT e.id, e.nom, e.prenom, e.niveau, e.email_parent, e.actif,
+                   COALESCE(agg.nb_notes, 0) AS nb_notes,
+                   agg.moyenne
+            FROM eleves e
+            JOIN eleve_matiere em ON em.id_eleve=e.id AND em.id_matiere IN ({ph})
+            LEFT JOIN (
+                SELECT id_eleve, COUNT(*) AS nb_notes, AVG(valeur) AS moyenne
+                FROM notes WHERE validee=1 GROUP BY id_eleve
+            ) agg ON agg.id_eleve=e.id
+            WHERE 1=1 {actif_cond}
+            ORDER BY e.nom, e.prenom
+        """, mats_ids).fetchall()
+    else:
+        actif_cond = "" if inclure_archives else "WHERE e.actif=1"
+        rows = db.execute(f"""
+            SELECT e.id, e.nom, e.prenom, e.niveau, e.email_parent, e.actif,
+                   COALESCE(agg.nb_notes, 0) AS nb_notes,
+                   agg.moyenne
+            FROM eleves e
+            LEFT JOIN (
+                SELECT id_eleve, COUNT(*) AS nb_notes, AVG(valeur) AS moyenne
+                FROM notes WHERE validee=1 GROUP BY id_eleve
+            ) agg ON agg.id_eleve=e.id
+            {actif_cond}
+            ORDER BY e.nom, e.prenom
+        """).fetchall()
 
-    if role == 'prof' and mats_ids:
-        ids_eleves_autorises = {
-            row['id_eleve']
-            for mat_id in mats_ids
-            for row in db.execute(
-                "SELECT id_eleve FROM eleve_matiere WHERE id_matiere=%s", (mat_id,)
-            ).fetchall()
-        }
-        eleves = [e for e in eleves if e.id in ids_eleves_autorises]
+    eleves = []
+    for r in rows:
+        e = Eleve(r['id'], r['nom'], r['prenom'], r['niveau'], r['email_parent'], r['actif'])
+        e._nb_notes_cache = int(r['nb_notes'])
+        e._moyenne_cache  = round(float(r['moyenne']), 2) if r['moyenne'] else 0.0
+        eleves.append(e)
 
     if terme:
         eleves = recherche_sequentielle(eleves, terme)
 
     eleves = bubble_sort_eleves(list(eleves), critere='nom')
-
-    for e in eleves:
-        e._moyenne_cache = e.get_moyenne(db) or 0.0
-        e._nb_notes_cache = len(e.get_notes(db))
 
     return render_template(
         'eleves/liste.html',

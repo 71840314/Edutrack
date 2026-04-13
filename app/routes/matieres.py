@@ -22,11 +22,14 @@ def require_admin():
 def liste():
     db = get_db()
     matieres = Matiere.fetch_all(db)
+    counts = {
+        r['id_matiere']: r['n']
+        for r in db.execute(
+            "SELECT id_matiere, COUNT(*) AS n FROM eleve_matiere GROUP BY id_matiere"
+        ).fetchall()
+    }
     for m in matieres:
-        row = db.execute(
-            "SELECT COUNT(*) FROM eleve_matiere WHERE id_matiere=%s", (m.id,)
-        ).fetchone()
-        m._nb_eleves = row[0] if row else 0
+        m._nb_eleves = counts.get(m.id, 0)
     return render_template('matieres/index.html', matieres=matieres)
 
 
