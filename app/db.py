@@ -113,14 +113,33 @@ class DbWrapper:
         return False
 
 
+def _fresh_conn():
+    """Prend une connexion du pool, la jette si stale, réessaie jusqu'à 3 fois."""
+    pool = _get_pool()
+    for _ in range(3):
+        conn = pool.getconn()
+        if conn.closed:
+            pool.putconn(conn, close=True)
+            continue
+        try:
+            conn.cursor().execute('SELECT 1')
+            conn.autocommit = False
+            return conn
+        except Exception:
+            pool.putconn(conn, close=True)
+    # fallback direct si le pool est épuisé
+    conn = psycopg2.connect(dsn=os.environ.get('DATABASE_URL'))
+    conn.autocommit = False
+    return conn
+
+
 def get_db() -> DbWrapper:
     """Retourne la connexion pour la requête courante (prise dans le pool)."""
     from flask import g
     if 'db' not in g:
-        conn = _get_pool().getconn()
-        conn.autocommit = False
+        conn = _fresh_conn()
         g.db = DbWrapper(conn)
-        g._db_conn = conn  # garde la ref pour putconn
+        g._db_conn = conn
     return g.db
 
 
