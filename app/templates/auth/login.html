@@ -78,19 +78,13 @@
         .login-header { text-align: center; margin-bottom: 2rem; }
 
         .logo-badge {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            width: 60px;
-            height: 60px;
-            border-radius: 1rem;
-            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-g) 100%);
-            box-shadow: 0 8px 24px rgba(59,130,246,0.4);
-            font-size: 1.4rem;
-            font-weight: 800;
-            letter-spacing: -1px;
-            color: #fff;
-            margin-bottom: 1rem;
+            display: block;
+            width: 68px;
+            height: 68px;
+            border-radius: 1.125rem;
+            box-shadow: 0 8px 28px rgba(0,0,0,0.45);
+            margin: 0 auto 1rem;
+            object-fit: contain;
         }
 
         .login-title {
@@ -264,7 +258,7 @@
 
     <!-- Header -->
     <div class="login-header">
-        <div class="logo-badge">ET</div>
+        <img class="logo-badge" src="{{ url_for('static', filename='nexus-logo.png') }}" alt="EduTrack">
         <h1 class="login-title">EduTrack</h1>
         <p class="login-subtitle">Suivi de progression des élèves</p>
     </div>
