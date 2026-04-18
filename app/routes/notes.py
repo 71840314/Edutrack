@@ -1,5 +1,3 @@
-"""routes/notes.py — Saisie et suppression des notes (SC-2)."""
-
 from datetime import date
 
 from flask import (
@@ -83,6 +81,7 @@ def saisir():
 
             Note.save(db, id_eleve, id_matiere, valeur, date_note, commentaire,
                       validee=validee, id_auteur=session.get('user_id'))
+            from app.cache import bust; bust()
             if validee == 0:
                 flash("Note soumise — en attente de validation par le professeur.", "info")
             else:
@@ -132,6 +131,7 @@ def modifier(id):
             return redirect(url_for('notes.modifier', id=id))
 
         Note.update(db, id, valeur, date_note, commentaire)
+        from app.cache import bust; bust()
         flash("Note modifiée.", "success")
         return redirect(url_for('eleves.detail', id=row['eleve_id']))
 
@@ -151,6 +151,7 @@ def supprimer(id):
         abort(403)
 
     Note.delete(db, id)
+    from app.cache import bust; bust()
     flash("Note supprimée.", "info")
     if id_eleve:
         return redirect(url_for('eleves.detail', id=id_eleve))
@@ -229,6 +230,9 @@ def valider(id):
         abort(404)
     db.execute("UPDATE notes SET validee=1 WHERE id=%s", (id,))
     db.commit()
+    from flask import session
+    from app.cache import bust, bust_sidebar
+    bust(); bust_sidebar(session.get('user_id'))
     flash("Note validée.", "success")
     return redirect(url_for('notes.en_attente'))
 
@@ -241,6 +245,9 @@ def rejeter(id):
         abort(404)
     db.execute("DELETE FROM notes WHERE id=%s", (id,))
     db.commit()
+    from flask import session
+    from app.cache import bust, bust_sidebar
+    bust(); bust_sidebar(session.get('user_id'))
     flash("Note rejetée et supprimée.", "info")
     return redirect(url_for('notes.en_attente'))
 
@@ -261,6 +268,9 @@ def tout_valider():
             (uid,)
         )
     db.commit()
+    from flask import session
+    from app.cache import bust, bust_sidebar
+    bust(); bust_sidebar(session.get('user_id'))
     flash("Toutes les notes en attente ont été validées.", "success")
     return redirect(url_for('notes.en_attente'))
 
