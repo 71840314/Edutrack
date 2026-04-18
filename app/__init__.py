@@ -1,5 +1,3 @@
-"""app/__init__.py — Factory Flask EduTrack."""
-
 import os
 from flask import Flask
 
@@ -10,6 +8,16 @@ def create_app():
 
     from flask_wtf.csrf import CSRFProtect
     CSRFProtect(app)
+
+    from app.cache import cache
+    cache_dir = os.path.join(os.path.dirname(__file__), '..', 'flask_cache')
+    os.makedirs(cache_dir, exist_ok=True)
+    cache.init_app(app, config={
+        'CACHE_TYPE':            'FileSystemCache',
+        'CACHE_DIR':             cache_dir,
+        'CACHE_DEFAULT_TIMEOUT': 300,
+        'CACHE_THRESHOLD':       2000,
+    })
 
     from app.routes.auth       import auth_bp
     from app.routes.admin      import admin_bp
@@ -55,23 +63,37 @@ def create_app():
     @app.context_processor
     def inject_globals():
         from flask import session
+        from app.cache import cache
 
         uid  = session.get('user_id')
         role = session.get('role', 'prof')
         mats = session.get('matieres_ids', [])
+        matieres_noms = session.get('matieres_noms', [])
 
-        nb_alertes       = 0
-        nb_notes_attente = 0
+        base = {
+            'current_role':         role,
+            'current_matieres_ids': mats,
+            'current_matiere_nom':  ', '.join(matieres_noms) if matieres_noms else None,
+            'current_nom_affiche':  session.get('nom_affiche', 'M. X'),
+            'current_username':     session.get('username', ''),
+        }
 
-        if uid:
+        if not uid:
+            return {**base, 'nb_alertes': 0, 'nb_notes_attente': 0}
+
+        # clé sans version — TTL court, jamais busted, toujours dispo
+        ck = f'_sb_{uid}'
+        hit = cache.get(ck)
+        if hit is not None:
+            return {**base, **hit}
+
+        try:
             from app.db import get_db
             db = get_db()
 
-            # seuil de difficulté
             row_s = db.execute("SELECT valeur FROM parametres WHERE cle='seuil_difficulte'").fetchone()
             seuil = float(row_s['valeur']) if row_s else 10.0
 
-            # COUNT alertes via SQL (window function) — remplace Eleve.fetch_all + boucle
             if role in ('prof', 'adjoint') and mats:
                 ph = ','.join(['%s'] * len(mats))
                 nb_alertes = db.execute(f"""
@@ -104,19 +126,17 @@ def create_app():
                 nb_notes_attente = db.execute(
                     "SELECT COUNT(*) FROM notes n "
                     "JOIN user_matiere um ON um.id_matiere=n.id_matiere AND um.id_user=%s "
-                    "WHERE n.validee=0",
-                    (uid,)
+                    "WHERE n.validee=0", (uid,)
                 ).fetchone()[0]
+            else:
+                nb_notes_attente = 0
 
-        matieres_noms = session.get('matieres_noms', [])
-        return {
-            'nb_alertes':           nb_alertes,
-            'nb_notes_attente':     nb_notes_attente,
-            'current_role':         role,
-            'current_matieres_ids': mats,
-            'current_matiere_nom':  ', '.join(matieres_noms) if matieres_noms else None,
-            'current_nom_affiche':  session.get('nom_affiche', 'M. X'),
-            'current_username':     session.get('username', ''),
-        }
+            computed = {'nb_alertes': nb_alertes, 'nb_notes_attente': nb_notes_attente}
+            cache.set(ck, computed, timeout=90)
+
+        except Exception:
+            computed = {'nb_alertes': 0, 'nb_notes_attente': 0}
+
+        return {**base, **computed}
 
     return app

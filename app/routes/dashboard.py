@@ -1,5 +1,4 @@
-"""routes/dashboard.py — Dashboard principal."""
-
+import threading
 from datetime import date, datetime, timedelta
 
 from flask import Blueprint, jsonify, redirect, render_template, request, url_for
@@ -28,14 +27,12 @@ def _date_fr_longue():
 
 
 class _LastNote:
-    """Tiny wrapper pour les templates qui accèdent à .date et .valeur."""
     def __init__(self, date, valeur):
         self.date = date
         self.valeur = valeur
 
 
 def _fetch_eleves_avec_stats(db, matieres_ids=None):
-    """Charge tous les élèves actifs avec stats agrégées en une seule requête."""
     mat_filter = ''
     params_agg  = []
     params_last = []
@@ -83,36 +80,15 @@ def _fetch_eleves_avec_stats(db, matieres_ids=None):
     return eleves
 
 
-@dashboard_bp.route('/')
-@login_required
-def home():
-    return redirect(url_for('dashboard.index'))
-
-
-@dashboard_bp.route('/dashboard')
-@login_required
-def index():
+def _compute_dash_data(db, matieres_ids, mats_filter, is_restricted):
     from app.services.stats import get_tendance_mensuelle, get_tendance_par_eleve
-    from flask import session
 
-    db = get_db()
+    eleves    = _fetch_eleves_avec_stats(db, mats_filter)
+    notes_map = Note.fetch_recentes_all(db, n=4, matieres_ids=mats_filter)
+    en_diff   = detecter_eleves_en_difficulte(db, eleves, matieres_ids=mats_filter, notes_map=notes_map)
+    ids_diff  = {e.id for e in en_diff}
 
-    matieres_ids  = session.get('matieres_ids', [])
-    role          = session.get('role', 'prof')
-    is_restricted = role in ('prof', 'adjoint') and bool(matieres_ids)
-
-    mats_filter = matieres_ids if is_restricted else None
-    eleves      = _fetch_eleves_avec_stats(db, mats_filter)
-
-    # notes récentes en une requête pour la détection
-    notes_map     = Note.fetch_recentes_all(db, n=4, matieres_ids=mats_filter)
-    en_difficulte = detecter_eleves_en_difficulte(db, eleves, matieres_ids=mats_filter, notes_map=notes_map)
-    ids_difficulte = {e.id for e in en_difficulte}
-
-    eleves_tries = sorted(
-        eleves,
-        key=lambda e: (0 if e.id in ids_difficulte else 1, e.nom.lower())
-    )
+    eleves_tries = sorted(eleves, key=lambda e: (0 if e.id in ids_diff else 1, e.nom.lower()))
 
     nb_actifs   = len(eleves)
     nb_archives = db.execute("SELECT COUNT(*) FROM eleves WHERE actif=0").fetchone()[0]
@@ -122,41 +98,102 @@ def index():
     else:
         nb_notes = db.execute("SELECT COUNT(*) FROM notes").fetchone()[0]
 
-    tendance = get_tendance_mensuelle(db, matieres_ids=mats_filter)
-
-    ids_diff_list   = [e.id for e in en_difficulte[:2]]
+    tendance        = get_tendance_mensuelle(db, matieres_ids=mats_filter)
+    ids_diff_list   = [e.id for e in en_diff[:2]]
     tendance_eleves = get_tendance_par_eleve(db, ids_diff_list) if ids_diff_list else {}
 
     seuil_inactif = 14
-    row_param = db.execute("SELECT valeur FROM parametres WHERE cle='nb_seances_inactif'").fetchone()
-    if row_param:
+    row_p = db.execute("SELECT valeur FROM parametres WHERE cle='nb_seances_inactif'").fetchone()
+    if row_p:
+        try: seuil_inactif = int(row_p['valeur'])
+        except Exception: pass
+
+    date_limite = (date.today() - timedelta(days=seuil_inactif)).isoformat()
+    inactifs = [
+        e for e in eleves
+        if e._nb_notes_cache > 0 and (
+            e._derniere_note_cache is None or str(e._derniere_note_cache.date) < date_limite
+        )
+    ]
+
+    return dict(
+        eleves=eleves_tries, en_difficulte=en_diff, ids_difficulte=ids_diff,
+        nb_actifs=nb_actifs, nb_archives=nb_archives, nb_notes=nb_notes,
+        tendance=tendance, tendance_eleves=tendance_eleves,
+        eleves_inactifs=inactifs, seuil_inactif=seuil_inactif,
+        is_restricted=is_restricted,
+    )
+
+
+def _refresh_dash_bg(app_obj, ck, bak, matieres_ids, mats_filter, is_restricted):
+    with app_obj.app_context():
         try:
-            seuil_inactif = int(row_param['valeur'])
+            from app.db import _get_pool, DbWrapper
+            from app.cache import cache
+            pool = _get_pool()
+            conn = pool.getconn()
+            try:
+                db = DbWrapper(conn)
+                data = _compute_dash_data(db, matieres_ids, mats_filter, is_restricted)
+                cache.set(ck, data, timeout=300)
+                cache.set(bak, data, timeout=7200)
+            finally:
+                try:
+                    conn.rollback()
+                    pool.putconn(conn)
+                except Exception:
+                    pass
         except Exception:
             pass
 
-    date_limite = (date.today() - timedelta(days=seuil_inactif)).isoformat()
-    eleves_inactifs = [
-        e for e in eleves
-        if (e._derniere_note_cache is None or str(e._derniere_note_cache.date) < date_limite)
-        and e._nb_notes_cache > 0
-    ]
 
-    return render_template(
-        'dashboard/index.html',
-        eleves           = eleves_tries,
-        en_difficulte    = en_difficulte,
-        ids_difficulte   = ids_difficulte,
-        nb_actifs        = nb_actifs,
-        nb_archives      = nb_archives,
-        nb_notes         = nb_notes,
-        date_fr          = _date_fr_longue(),
-        tendance         = tendance,
-        tendance_eleves  = tendance_eleves,
-        eleves_inactifs  = eleves_inactifs,
-        seuil_inactif    = seuil_inactif,
-        is_restricted    = is_restricted,
-    )
+@dashboard_bp.route('/')
+@login_required
+def home():
+    return redirect(url_for('dashboard.index'))
+
+
+@dashboard_bp.route('/dashboard')
+@login_required
+def index():
+    from app.cache import cache, _gv
+    from flask import current_app, session
+
+    uid          = session.get('user_id')
+    matieres_ids = session.get('matieres_ids', [])
+    role         = session.get('role', 'prof')
+    is_restricted = role in ('prof', 'adjoint') and bool(matieres_ids)
+    mats_filter  = matieres_ids if is_restricted else None
+
+    ck  = f'_dash_{uid}_{_gv()}'
+    bak = f'_dash_{uid}_bak'
+
+    data = cache.get(ck)
+    if data is not None:
+        return render_template('dashboard/index.html', date_fr=_date_fr_longue(), **data)
+
+    bak_data = cache.get(bak)
+    if bak_data is not None:
+        # données fraîches pas encore dispo — on sert le backup instantanément
+        # et on lance un refresh en arrière-plan
+        app_obj = current_app._get_current_object()
+        threading.Thread(
+            target=_refresh_dash_bg,
+            args=(app_obj, ck, bak, matieres_ids, mats_filter, is_restricted),
+            daemon=True,
+        ).start()
+        return render_template('dashboard/index.html', date_fr=_date_fr_longue(), **bak_data)
+
+    # aucun backup — on attend la DB (premier chargement ou backup expiré)
+    try:
+        db   = get_db()
+        data = _compute_dash_data(db, matieres_ids, mats_filter, is_restricted)
+        cache.set(ck, data, timeout=300)
+        cache.set(bak, data, timeout=7200)
+    except Exception:
+        raise
+
+    return render_template('dashboard/index.html', date_fr=_date_fr_longue(), **data)
 
 
 @dashboard_bp.route('/alertes/difficulte')
