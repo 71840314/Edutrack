@@ -6,7 +6,7 @@
 <div class="page-header">
     <div>
         <h1 class="page-title">Guide d'utilisation</h1>
-        <div class="page-subtitle">SC-9 — Prise en main en moins de 10 minutes</div>
+        <div class="page-subtitle">Prise en main en moins de 10 minutes</div>
     </div>
 </div>
 
@@ -73,10 +73,10 @@
             <div style="width:32px;height:32px;border-radius:50%;background:var(--success-bg);display:flex;align-items:center;justify-content:center;font-weight:700;color:var(--success-text);flex-shrink:0">1</div>
             <div>
                 <div class="card-title">Ajouter un élève</div>
-                <div class="card-subtitle">Menu latéral → "Ajouter un élève"</div>
+                <div class="card-subtitle">Menu latéral : "Ajouter un élève"</div>
             </div>
         </div>
-        <a href="{{ url_for('eleves.nouveau') }}" class="btn-primary btn-sm">Aller →</a>
+        <a href="{{ url_for('eleves.nouveau') }}" class="btn-primary btn-sm">Aller</a>
     </div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:4px 0">
         <div style="padding:12px;background:var(--bg-hover);border-radius:8px">
@@ -105,10 +105,10 @@
             <div style="width:32px;height:32px;border-radius:50%;background:var(--primary-light);display:flex;align-items:center;justify-content:center;font-weight:700;color:var(--primary);flex-shrink:0">2</div>
             <div>
                 <div class="card-title">Saisir une note</div>
-                <div class="card-subtitle">Menu latéral → "Saisir une note" — ou depuis la fiche élève</div>
+                <div class="card-subtitle">Menu latéral : "Saisir une note" — ou depuis la fiche élève</div>
             </div>
         </div>
-        <a href="{{ url_for('notes.saisir') }}" class="btn-primary btn-sm">Aller →</a>
+        <a href="{{ url_for('notes.saisir') }}" class="btn-primary btn-sm">Aller</a>
     </div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:4px 0">
         <div style="padding:12px;background:var(--bg-hover);border-radius:8px">
@@ -125,7 +125,7 @@
         <div style="padding:12px;background:var(--bg-hover);border-radius:8px">
             <div style="font-size:.8125rem;font-weight:600;color:var(--text-heading);margin-bottom:6px">Raccourcis utiles</div>
             <ul style="font-size:.8rem;color:var(--text-secondary);line-height:2;list-style:none;padding:0">
-                <li><kbd style="background:var(--border);border-radius:3px;padding:1px 5px;font-size:.75rem">Ctrl + Entrée</kbd> → Enregistrer</li>
+                <li><kbd style="background:var(--border);border-radius:3px;padding:1px 5px;font-size:.75rem">Ctrl + Entrée</kbd> : Enregistrer</li>
                 <li>Depuis la liste élèves, cliquez <strong>+ Note</strong> directement sur la ligne</li>
                 <li>Bouton <strong>Enregistrer et saisir une autre</strong> pour enchaîner les saisies</li>
             </ul>
@@ -144,7 +144,7 @@
                 <div class="card-subtitle">Tableau de bord ou fiche élève</div>
             </div>
         </div>
-        <a href="{{ url_for('dashboard.index') }}" class="btn-secondary btn-sm">Tableau de bord →</a>
+        <a href="{{ url_for('dashboard.index') }}" class="btn-secondary btn-sm">Tableau de bord</a>
     </div>
     <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;padding:4px 0">
         <div style="padding:12px;background:var(--bg-hover);border-radius:8px">
@@ -177,10 +177,10 @@
             <div style="width:32px;height:32px;border-radius:50%;background:var(--danger-bg);display:flex;align-items:center;justify-content:center;font-weight:700;color:var(--danger-text);flex-shrink:0">4</div>
             <div>
                 <div class="card-title">Générer un bulletin PDF</div>
-                <div class="card-subtitle">Menu latéral → "Bulletins PDF"</div>
+                <div class="card-subtitle">Menu latéral : "Bulletins PDF"</div>
             </div>
         </div>
-        <a href="{{ url_for('bulletins.liste') }}" class="btn-primary btn-sm">Aller →</a>
+        <a href="{{ url_for('bulletins.liste') }}" class="btn-primary btn-sm">Aller</a>
     </div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:4px 0">
         <div style="padding:12px;background:var(--bg-hover);border-radius:8px">
@@ -212,10 +212,10 @@
             <div style="width:32px;height:32px;border-radius:50%;background:var(--warning-bg);display:flex;align-items:center;justify-content:center;font-weight:700;color:var(--warning-text);flex-shrink:0">+</div>
             <div>
                 <div class="card-title">Sauvegarder vos données</div>
-                <div class="card-subtitle">Menu latéral → "Sauvegarde" — à faire régulièrement</div>
+                <div class="card-subtitle">Menu latéral : "Sauvegarde" — à faire régulièrement</div>
             </div>
         </div>
-        <a href="{{ url_for('sauvegarde.index') }}" class="btn-secondary btn-sm">Aller →</a>
+        <a href="{{ url_for('sauvegarde.index') }}" class="btn-secondary btn-sm">Aller</a>
     </div>
     <div style="font-size:.875rem;color:var(--text-secondary);line-height:1.7;padding:4px 0">
         Cliquez <strong>Créer &amp; Télécharger</strong> pour exporter un fichier <code>.db</code> de toutes vos données. En cas de problème (changement d'ordinateur, panne), restaurez ce fichier depuis la même page. Une sauvegarde de sécurité est toujours créée automatiquement avant toute restauration.

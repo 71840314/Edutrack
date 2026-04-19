@@ -7,7 +7,7 @@
     <div>
         <h1 class="page-title">Bulletins PDF</h1>
         <div class="page-subtitle">
-            {% if is_restricted %}Bulletins filtrés sur vos matières — {{ current_matiere_nom }}{% else %}SC-6 — Génération de bulletins par élève{% endif %}
+            {% if is_restricted %}Bulletins filtrés sur vos matières — {{ current_matiere_nom }}{% else %}Génération de bulletins par élève{% endif %}
         </div>
     </div>
 </div>
@@ -42,12 +42,16 @@
                 <div style="font-size:.75rem;color:var(--text-muted);margin-bottom:2px">Statut</div>
                 {% if e._nb_notes_cache == 0 %}
                     <span class="badge badge-neutral" style="font-size:.7rem">Aucune note</span>
-                {% elif e._moyenne_cache >= 14 %}
+                {% elif e._moyenne_cache >= 18 %}
                     <span class="badge badge-success" style="font-size:.7rem">Excellent</span>
+                {% elif e._moyenne_cache >= 14 %}
+                    <span class="badge badge-primary" style="font-size:.7rem">Très bien</span>
                 {% elif e._moyenne_cache >= 10 %}
-                    <span class="badge badge-primary" style="font-size:.7rem">En cours</span>
+                    <span class="badge badge-neutral" style="font-size:.7rem">Bien</span>
+                {% elif e._moyenne_cache >= 8 %}
+                    <span class="badge badge-warning" style="font-size:.7rem">Passable</span>
                 {% else %}
-                    <span class="badge badge-danger" style="font-size:.7rem">Attention</span>
+                    <span class="badge badge-danger" style="font-size:.7rem">Médiocre</span>
                 {% endif %}
             </div>
         </div>
@@ -69,7 +73,7 @@
             <path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>
         </svg>
         Aucun élève actif.
-        <a href="{{ url_for('eleves.nouveau') }}" class="link-primary" style="margin-left:6px">Ajouter un élève →</a>
+        <a href="{{ url_for('eleves.nouveau') }}" class="link-primary" style="margin-left:6px">Ajouter un élève</a>
     </div>
     {% endfor %}
 </div>

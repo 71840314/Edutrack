@@ -102,7 +102,7 @@ def _compute_dash_data(db, matieres_ids, mats_filter, is_restricted):
     ids_diff_list   = [e.id for e in en_diff[:2]]
     tendance_eleves = get_tendance_par_eleve(db, ids_diff_list) if ids_diff_list else {}
 
-    seuil_inactif = 14
+    seuil_inactif = 30
     row_p = db.execute("SELECT valeur FROM parametres WHERE cle='nb_seances_inactif'").fetchone()
     if row_p:
         try: seuil_inactif = int(row_p['valeur'])
@@ -227,7 +227,7 @@ def alertes_inactifs():
 
     eleves = _fetch_eleves_avec_stats(db, mats_filter)
 
-    seuil = 14
+    seuil = 30
     row = db.execute("SELECT valeur FROM parametres WHERE cle='nb_seances_inactif'").fetchone()
     if row:
         try:

@@ -33,7 +33,8 @@
         </div>
         <label style="display:flex;align-items:center;gap:8px;font-size:.875rem;color:var(--text-primary);cursor:pointer;white-space:nowrap">
             <input type="checkbox" name="archives" value="1" {% if inclure_archives %}checked{% endif %}
-                   style="width:16px;height:16px;accent-color:var(--primary)">
+                   style="width:16px;height:16px;accent-color:var(--primary)"
+                   onchange="this.form.submit()">
             Inclure les archives
         </label>
         <button type="submit" class="btn-secondary btn-sm">
@@ -63,13 +64,28 @@
         {% endif %}
     </div>
 
+    {% macro th_sort(label, critere) %}
+    {% set next_ordre = 'desc' if (tri == critere and ordre == 'asc') else 'asc' %}
+    <th>
+        <a href="{{ url_for('eleves.liste', q=terme, archives='1' if inclure_archives else '', tri=critere, ordre=next_ordre) }}"
+           style="display:inline-flex;align-items:center;gap:4px;color:inherit;text-decoration:none;white-space:nowrap">
+            {{ label }}
+            {% if tri == critere %}
+                {% if ordre == 'asc' %}↑{% else %}↓{% endif %}
+            {% else %}
+                <span style="opacity:.3">↕</span>
+            {% endif %}
+        </a>
+    </th>
+    {% endmacro %}
+
     <table class="data-table">
         <thead>
             <tr>
-                <th>Élève</th>
-                <th>Niveau</th>
-                <th>Moyenne</th>
-                <th>Notes</th>
+                {{ th_sort('Élève', 'nom') }}
+                {{ th_sort('Niveau', 'niveau') }}
+                {{ th_sort('Moyenne', 'moyenne') }}
+                {{ th_sort('Notes', 'nb_notes') }}
                 <th>Statut</th>
                 <th style="text-align:right">Actions</th>
             </tr>
@@ -113,12 +129,16 @@
                         <span class="badge badge-neutral">Archivé</span>
                     {% elif e._nb_notes_cache == 0 %}
                         <span class="badge badge-neutral">Aucune note</span>
-                    {% elif e._moyenne_cache >= 14 %}
+                    {% elif e._moyenne_cache >= 18 %}
                         <span class="badge badge-success">Excellent</span>
+                    {% elif e._moyenne_cache >= 14 %}
+                        <span class="badge badge-primary">Très bien</span>
                     {% elif e._moyenne_cache >= 10 %}
-                        <span class="badge badge-primary">En cours</span>
+                        <span class="badge badge-neutral">Bien</span>
+                    {% elif e._moyenne_cache >= 8 %}
+                        <span class="badge badge-warning">Passable</span>
                     {% else %}
-                        <span class="badge badge-danger">Difficulté</span>
+                        <span class="badge badge-danger">Médiocre</span>
                     {% endif %}
                 </td>
                 <td style="text-align:right">
@@ -140,6 +160,7 @@
                             </button>
                         </form>
                         {% else %}
+                        <a href="{{ url_for('eleves.modifier', id=e.id) }}" class="btn-secondary btn-sm">Modifier</a>
                         <form method="POST" action="{{ url_for('eleves.reactiver', id=e.id) }}" style="display:inline">
                             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                             <button type="submit" class="btn-primary btn-sm">Réactiver</button>
@@ -155,7 +176,7 @@
                         Aucun élève ne correspond à "{{ terme }}".
                     {% else %}
                         Aucun élève actif.
-                        <a href="{{ url_for('eleves.nouveau') }}" class="link-primary" style="margin-left:6px">Ajouter le premier élève →</a>
+                        <a href="{{ url_for('eleves.nouveau') }}" class="link-primary" style="margin-left:6px">Ajouter le premier élève</a>
                     {% endif %}
                 </td>
             </tr>

@@ -1,5 +1,3 @@
-"""routes/parametres.py — Configuration des seuils (SC-9)."""
-
 from flask import Blueprint, flash, redirect, render_template, request, url_for
 
 from app.db import get_db

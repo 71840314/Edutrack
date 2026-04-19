@@ -17,7 +17,7 @@
     </div>
 </div>
 
-<!-- ── Alertes compactes (SC-4 + SC-19) ──────────────────────────────────── -->
+<!-- Alertes compactes -->
 <div style="display:flex;flex-direction:column;gap:6px;margin-bottom:12px">
 {% if en_difficulte %}
 <a href="{{ url_for('dashboard.alertes_difficulte') }}" class="alert-banner" style="padding:8px 14px;margin-bottom:0;text-decoration:none;cursor:pointer">
@@ -114,7 +114,7 @@
 <!-- ── Grille principale ──────────────────────────────────────────────────── -->
 <div class="dashboard-grid">
 
-    <!-- Graphique ligne/aire tendance mensuelle (SC-3) -->
+    <!-- Graphique ligne/aire tendance mensuelle -->
     <div class="card" style="padding:14px 16px">
         <div class="card-header">
             <div>
@@ -123,7 +123,6 @@
                     {% if is_restricted %}Évolution mois par mois — {{ current_matiere_nom }}{% else %}Évolution mois par mois — classe + élèves en difficulté{% endif %}
                 </div>
             </div>
-            <span class="badge badge-primary">SC-3</span>
         </div>
         <canvas id="chartTendance" style="max-height:200px"></canvas>
 
@@ -146,7 +145,7 @@
         </div>
     </div>
 
-    <!-- Tableau statut élèves (SC-5) -->
+    <!-- Tableau statut élèves -->
     <div class="card" style="padding:14px 16px">
         <div class="card-header">
             <div>
@@ -158,7 +157,6 @@
                     {% if is_restricted %} · moyennes sur vos matières uniquement{% endif %}
                 </div>
             </div>
-            <span class="badge badge-primary">SC-5</span>
         </div>
 
         <div style="max-height:340px;overflow-y:auto">
@@ -239,7 +237,7 @@
                 {% else %}
                 <tr>
                     <td colspan="5" style="text-align:center;padding:2rem;color:var(--text-muted)">
-                        Aucun élève actif. <a href="{{ url_for('eleves.nouveau') }}" class="link-primary">Ajouter un élève →</a>
+                        Aucun élève actif. <a href="{{ url_for('eleves.nouveau') }}" class="link-primary">Ajouter un élève</a>
                     </td>
                 </tr>
                 {% endfor %}
@@ -248,7 +246,7 @@
         </div>
 
         <div style="margin-top:10px;display:flex;justify-content:flex-end">
-            <a href="{{ url_for('eleves.liste') }}" class="link-primary text-sm">Voir tous les élèves →</a>
+            <a href="{{ url_for('eleves.liste') }}" class="link-primary text-sm">Voir tous les élèves</a>
         </div>
     </div>
 
@@ -257,7 +255,7 @@
 
 {% block scripts %}
 <script>
-// ── Données de tendance mensuelle injectées par Jinja2 (SC-7 hors-ligne) ────
+// données de tendance mensuelle injectées par Jinja2
 Chart.defaults.font.family = "'Inter', -apple-system, sans-serif";
 Chart.defaults.color = '#A1ACB8';
 
@@ -266,10 +264,8 @@ var moyClasse = {{ tendance.moyennes_classe | tojson }};
 var nbNotes   = {{ tendance.nb_notes | tojson }};
 var elevesObj = {{ tendance_eleves | tojson if tendance_eleves else '{}' }};
 
-// ── Palette de couleurs pour les élèves en difficulté ────────────────────────
 var COULEURS = ['#FF3E1D', '#FFAB00', '#03C3EC'];
 
-// ── Datasets ─────────────────────────────────────────────────────────────────
 var datasets = [];
 
 // Dataset 1 — Moyenne de la classe (ligne + aire dégradée)
@@ -350,7 +346,6 @@ datasets.push({
     order: 0
 });
 
-// ── Rendu ────────────────────────────────────────────────────────────────────
 var canvasEl = document.getElementById('chartTendance');
 
 if (canvasEl && labelsM.length > 0) {

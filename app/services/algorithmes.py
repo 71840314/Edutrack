@@ -1,8 +1,5 @@
-"""services/algorithmes.py — tri, recherche et analyse des élèves."""
-
 import unicodedata
 
-# seuils de détection
 SEUIL_DIFFICULTE = 10.0
 NB_NOTES_ALERTE  = 4
 NB_CONSECUTIF    = 3
@@ -10,7 +7,6 @@ SEUIL_PENTE      = 0.3
 
 
 def bubble_sort_eleves(eleves: list, critere: str, ordre: str = 'asc') -> list:
-    """Bubble Sort sur une liste d'Eleve selon un critère donné."""
     n = len(eleves)
 
     def get_valeur(eleve):
@@ -31,7 +27,6 @@ def bubble_sort_eleves(eleves: list, critere: str, ordre: str = 'asc') -> list:
             return eleve.score_difficulte if hasattr(eleve, 'score_difficulte') else 0.0
         return eleve.nom.lower()
 
-    # O(n²) intentionnel
     for i in range(n - 1):
         for j in range(n - 1 - i):
             valeur_j  = get_valeur(eleves[j])
@@ -42,12 +37,10 @@ def bubble_sort_eleves(eleves: list, critere: str, ordre: str = 'asc') -> list:
 
             if doit_swapper:
                 eleves[j], eleves[j + 1] = eleves[j + 1], eleves[j]
-
+                
     return eleves
 
-
 def recherche_sequentielle(eleves: list, terme: str) -> list:
-    """Recherche partielle sur nom, prénom, niveau — O(n)."""
     terme_lower = terme.lower().strip()
 
     if not terme_lower:
@@ -69,10 +62,6 @@ def recherche_sequentielle(eleves: list, terme: str) -> list:
 
 
 def calculer_progression(valeurs: list) -> dict:
-    """Régression linéaire manuelle sur une série de notes (ordre chronologique).
-
-    Retourne dict : pente, direction ('hausse'|'stable'|'baisse'), amplitude, fiable.
-    """
     n = len(valeurs)
 
     if n < 2:
@@ -109,16 +98,11 @@ def calculer_progression(valeurs: list) -> dict:
 
 
 def detecter_eleves_en_difficulte(db, eleves: list, seuil: float = None, matieres_ids=None, notes_map=None) -> list:
-    """Détecte les élèves en difficulté selon deux critères :
-    A — moyenne récente < seuil, B — tendance en baisse fiable.
-    notes_map optionnel : dict[id_eleve -> list[Note]] pré-chargé (évite N requêtes).
-    """
     from app.models.eleve import EleveEnDifficulte
     from app.models.note import Note
 
     seuil_actif = seuil if seuil is not None else SEUIL_DIFFICULTE
 
-    # fetch all at once if not provided
     if notes_map is None:
         notes_map = Note.fetch_recentes_all(db, n=NB_NOTES_ALERTE, matieres_ids=matieres_ids)
 
@@ -134,7 +118,6 @@ def detecter_eleves_en_difficulte(db, eleves: list, seuil: float = None, matiere
         if len(valeurs) < 2:
             continue
 
-        # critère A : moyenne récente
         moyenne_recente = sum(valeurs) / len(valeurs)
 
         if moyenne_recente < seuil_actif:
@@ -144,7 +127,6 @@ def detecter_eleves_en_difficulte(db, eleves: list, seuil: float = None, matiere
             )
             score += (seuil_actif - moyenne_recente) / seuil_actif
 
-        # critère B : tendance — fetch_recentes() retourne DESC, on remet en chrono
         valeurs_chrono = list(reversed(valeurs))
         progression    = calculer_progression(valeurs_chrono)
 

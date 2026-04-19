@@ -90,11 +90,7 @@ function validerFormNote(formId) {
     });
 }
 
-/**
- * Validation inline sur un formulaire élève.
- * @param {string} formId
- * @param {Object} regles - { nomChamp: { min, required, hint } }
- */
+// validation formulaire élève
 function validationFormEleve(formId, regles) {
     var form = document.getElementById(formId);
     if (!form) return;

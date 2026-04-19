@@ -14,7 +14,6 @@ sauvegarde_bp = Blueprint('sauvegarde', __name__, url_prefix='/sauvegarde')
 
 BACKUP_DIR = os.path.join(os.path.dirname(__file__), '..', '..', 'backups')
 
-# toutes les tables à inclure dans le backup complet
 TABLES = [
     'users', 'eleves', 'matieres', 'notes',
     'eleve_matiere', 'user_matiere', 'prof_adjoint',

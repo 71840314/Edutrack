@@ -1,5 +1,3 @@
-"""routes/aide.py - Guide d'utilisation (SC-9)."""
-
 from flask import Blueprint, render_template
 
 aide_bp = Blueprint('aide', __name__, url_prefix='/aide')

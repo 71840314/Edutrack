@@ -1,5 +1,3 @@
-# Technique IB : Génération document dynamique — SC-6
-
 from __future__ import annotations
 
 import os
@@ -10,44 +8,11 @@ class Bulletin:
     """Génère un bulletin de notes pour un élève au format PDF."""
 
     def __init__(self, eleve, commentaire_prof: str, periode: str) -> None:
-        """Initialise le bulletin.
-
-        Args:
-            eleve: Instance Eleve concernée.
-            commentaire_prof: Commentaire libre du professeur pour ce bulletin.
-            periode: Période couverte (ex. 'Trimestre 1 - 2025/2026').
-        """
         self.eleve = eleve
         self.commentaire_prof = commentaire_prof
         self.periode = periode
 
     def preparer_donnees(self, db, matieres_ids=None) -> dict:
-        """Collecte et structure toutes les données nécessaires au bulletin.
-
-        Récupère les notes par matière, calcule les moyennes et détermine
-        la progression (hausse / stable / baisse) pour chaque matière.
-
-        Args:
-            db: Connexion SQLite active.
-
-        Returns:
-            Dictionnaire structuré prêt pour le template Jinja2 :
-            {
-                'eleve': dict,
-                'periode': str,
-                'commentaire': str,
-                'matieres': [
-                    {
-                        'nom': str, 'couleur': str,
-                        'notes': [{'valeur': float, 'date': str, 'commentaire': str}],
-                        'moyenne': float,
-                        'progression': 'hausse'|'stable'|'baisse'
-                    }
-                ],
-                'moyenne_generale': float,
-                'date_generation': str
-            }
-        """
         matieres = self.eleve.get_matieres(db)
         if matieres_ids:
             matieres = [m for m in matieres if m.id in matieres_ids]
@@ -63,7 +28,6 @@ class Bulletin:
             toutes_notes.extend(valeurs)
             moyenne = round(sum(valeurs) / len(valeurs), 2)
 
-            # Détermination de la progression sur les 3 dernières notes
             progression = 'stable'
             if len(valeurs) >= 2:
                 derniere = valeurs[-1]
@@ -107,18 +71,6 @@ class Bulletin:
         }
 
     def generer_pdf(self, db, output_path: str, matieres_ids=None) -> str:
-        """Génère le bulletin PDF à partir du template HTML.
-
-        Charge le template templates/bulletins/template_pdf.html via Jinja2,
-        y injecte les données du bulletin, puis génère le PDF avec WeasyPrint.
-
-        Args:
-            db: Connexion SQLite active.
-            output_path: Chemin absolu de destination du fichier PDF.
-
-        Returns:
-            Chemin du fichier PDF généré.
-        """
         from jinja2 import Environment, FileSystemLoader
         from xhtml2pdf import pisa
 

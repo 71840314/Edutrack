@@ -6,7 +6,7 @@
 <div class="page-header">
     <div>
         <h1 class="page-title">Saisir une note</h1>
-        <div class="page-subtitle">SC-2 — Saisie complète en moins de 60 secondes</div>
+        <div class="page-subtitle">Saisie complète en moins de 60 secondes</div>
     </div>
     <a href="{{ url_for('eleves.liste') }}" class="btn-secondary">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -111,7 +111,6 @@
 
 {% block scripts %}
 <script>
-// ── Données matières par élève (injectées par Flask) ─────────────────────
 var elevesMatieres = {{ eleves_matieres | tojson }};
 
 var selectEleve   = document.getElementById('id_eleve');
@@ -121,7 +120,6 @@ var notePreview   = document.getElementById('note-preview');
 var noteChip      = document.getElementById('note-chip');
 var noteProgress  = document.getElementById('note-progress');
 
-// ── Filtre dynamique des matières selon l'élève sélectionné ─────────────
 function majMatieres() {
     var eleveId = parseInt(selectEleve.value);
     selectMatiere.innerHTML = '';
@@ -161,7 +159,6 @@ if (selectEleve.value) {
     majMatieres();
 }
 
-// ── Aperçu visuel de la note saisie ──────────────────────────────────────
 valeurInput.addEventListener('input', function() {
     var v = parseFloat(this.value);
     if (isNaN(v) || v < 0 || v > 20) {
@@ -193,10 +190,9 @@ valeurInput.addEventListener('input', function() {
     }
 });
 
-// ── Validation JS temps réel ──────────────────────────────────────────────
 validerFormNote('form-note');
 
-// ── Raccourci clavier : Ctrl+Entrée → soumettre ───────────────────────────
+// raccourci clavier Ctrl+Entrée
 document.getElementById('form-note').addEventListener('keydown', function(e) {
     if (e.ctrlKey && e.key === 'Enter') {
         document.getElementById('btn-submit').click();

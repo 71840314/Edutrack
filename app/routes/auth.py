@@ -105,13 +105,12 @@ def changer_mdp():
         flash("Les mots de passe ne correspondent pas.", "danger")
     else:
         auth_id = session.get('auth_id')
-        # fallback : récupère auth_id depuis la DB si absent de la session
         if not auth_id:
             db  = get_db()
             row = db.execute("SELECT auth_id FROM users WHERE id=%s", (session['user_id'],)).fetchone()
             if row and row['auth_id']:
                 auth_id = str(row['auth_id'])
-                session['auth_id'] = auth_id  # met en cache pour la suite
+                session['auth_id'] = auth_id
         if auth_id:
             update_user_password(auth_id, mdp)
             flash("Mot de passe mis a jour.", "success")

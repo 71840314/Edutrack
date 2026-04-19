@@ -144,7 +144,7 @@
 
 {% if notes_par_matiere %}
 
-<!-- ── Filtre période (SC-3) ─────────────────────────────────────────────── -->
+<!-- Filtre période -->
 <div style="display:flex;align-items:center;gap:10px;margin-bottom:20px;flex-wrap:wrap">
     <span style="font-size:.8125rem;color:var(--text-muted);font-weight:500">Période :</span>
     {% for key, (label, _) in periodes.items() %}
@@ -161,7 +161,6 @@
     <div class="card">
         <div class="card-header">
             <div><div class="card-title">Profil par matière</div><div class="card-subtitle">Radar des moyennes</div></div>
-            <span class="badge badge-primary">SC-3</span>
         </div>
         <canvas id="chartRadar" style="max-height:220px"></canvas>
     </div>
@@ -170,7 +169,6 @@
     <div class="card">
         <div class="card-header">
             <div><div class="card-title">Comparaison des moyennes</div><div class="card-subtitle">Barres par matière</div></div>
-            <span class="badge badge-primary">SC-3</span>
         </div>
         <canvas id="chartBar" style="max-height:220px"></canvas>
     </div>
@@ -181,7 +179,6 @@
 <div class="card" style="margin-bottom:24px">
     <div class="card-header">
         <div><div class="card-title">Progression chronologique</div><div class="card-subtitle">Évolution note par note — toutes matières</div></div>
-        <span class="badge badge-primary">SC-3</span>
     </div>
     <canvas id="chartLigne" style="max-height:220px"></canvas>
     <div style="display:flex;gap:16px;margin-top:12px;flex-wrap:wrap">
@@ -306,7 +303,6 @@ var progressionData = [
     {% endfor %}
 ];
 
-// ── Graphique Radar ───────────────────────────────────────────────────────
 var ctxRadar = document.getElementById('chartRadar');
 if (ctxRadar) {
     new Chart(ctxRadar, {
@@ -333,7 +329,6 @@ if (ctxRadar) {
     });
 }
 
-// ── Graphique Barres ──────────────────────────────────────────────────────
 var ctxBar = document.getElementById('chartBar');
 if (ctxBar) {
     new Chart(ctxBar, {
@@ -362,7 +357,6 @@ if (ctxBar) {
     });
 }
 
-// ── Graphique Ligne ───────────────────────────────────────────────────────
 var ctxLigne = document.getElementById('chartLigne');
 if (ctxLigne) {
     var toutesLesNotes = [];

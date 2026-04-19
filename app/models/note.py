@@ -2,8 +2,6 @@ from __future__ import annotations
 
 
 class Note:
-    """Représente une note attribuée à un élève dans une matière."""
-
     def __init__(self, id, id_eleve, id_matiere, valeur, date, commentaire=''):
         self.id = id
         self.id_eleve = id_eleve
@@ -30,7 +28,7 @@ class Note:
 
     @staticmethod
     def fetch_recentes_all(db, n=4, matieres_ids=None):
-        """Retourne les n dernières notes par élève en une seule requête (window function)."""
+        """Retourne les n dernières notes par élève en une seule requête."""
         if matieres_ids:
             ph = ','.join(['%s'] * len(matieres_ids))
             rows = db.execute(f"""

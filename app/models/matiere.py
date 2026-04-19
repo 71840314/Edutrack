@@ -2,8 +2,6 @@ from __future__ import annotations
 
 
 class Matiere:
-    """Représente une matière enseignée."""
-
     def __init__(self, id, nom, couleur, icone):
         self.id = id
         self.nom = nom

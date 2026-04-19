@@ -4,7 +4,7 @@
 
 /* Inter chargé en async depuis base.html — pas de @import bloquant ici */
 
-/* ── Variables light (défaut) ── */
+/* variables light (défaut) */
 :root {
   --primary:        #2563EB;
   --primary-light:  #EFF6FF;
@@ -46,7 +46,7 @@
   --transition:     0.15s ease;
 }
 
-/* ── Variables dark ── */
+/* variables dark */
 [data-theme="dark"] {
   --primary:        #3B82F6;
   --primary-light:  rgba(59,130,246,.15);
@@ -84,9 +84,7 @@
   --card-shadow-lg: 0 4px 16px rgba(0,0,0,.5);
 }
 
-/* ════════════════════════════════════════════════════════════════════════════
-   RESET
-   ════════════════════════════════════════════════════════════════════════════ */
+/* reset */
 
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 html { scroll-behavior: smooth; }
@@ -104,9 +102,7 @@ body {
 a { text-decoration: none; color: inherit; }
 h1,h2,h3,h4,h5,h6 { color: var(--text-heading); font-weight: 600; }
 
-/* ════════════════════════════════════════════════════════════════════════════
-   KEYFRAMES
-   ════════════════════════════════════════════════════════════════════════════ */
+/* keyframes */
 
 @keyframes fadeInUp {
   from { opacity: 0; transform: translateY(12px); }
@@ -144,15 +140,11 @@ h1,h2,h3,h4,h5,h6 { color: var(--text-heading); font-weight: 600; }
   to   { opacity: 1; transform: scale(1) translateY(0); }
 }
 
-/* ════════════════════════════════════════════════════════════════════════════
-   LAYOUT
-   ════════════════════════════════════════════════════════════════════════════ */
+/* layout */
 
 .app-layout { display: flex; min-height: 100vh; }
 
-/* ════════════════════════════════════════════════════════════════════════════
-   SIDEBAR
-   ════════════════════════════════════════════════════════════════════════════ */
+/* sidebar */
 
 .sidebar {
   width: var(--sidebar-width);
@@ -171,7 +163,7 @@ h1,h2,h3,h4,h5,h6 { color: var(--text-heading); font-weight: 600; }
   transition: width .22s cubic-bezier(.4,0,.2,1), background .25s ease, border-color .25s ease;
 }
 
-/* ── sidebar rétractée ── */
+/* sidebar rétractée */
 .sidebar.collapsed { width: var(--sidebar-collapsed); }
 
 .sidebar.collapsed .sidebar-logo-text,
@@ -412,9 +404,7 @@ html:not([data-theme])   .icon-moon { display: none; }
 
 .sidebar.collapsed .sidebar-footer-top .theme-toggle-btn { margin-left: 0; }
 
-/* ════════════════════════════════════════════════════════════════════════════
-   MAIN CONTENT
-   ════════════════════════════════════════════════════════════════════════════ */
+/* main content */
 
 .main-content {
   flex: 1;
@@ -424,9 +414,7 @@ html:not([data-theme])   .icon-moon { display: none; }
   transition: padding .22s ease;
 }
 
-/* ════════════════════════════════════════════════════════════════════════════
-   PAGE HEADER
-   ════════════════════════════════════════════════════════════════════════════ */
+/* page header */
 
 .page-header {
   display: flex;
@@ -451,9 +439,7 @@ html:not([data-theme])   .icon-moon { display: none; }
   margin-top: 3px;
 }
 
-/* ════════════════════════════════════════════════════════════════════════════
-   FLASH MESSAGES
-   ════════════════════════════════════════════════════════════════════════════ */
+/* flash messages */
 
 .flash-container { margin-bottom: 20px; }
 
@@ -475,9 +461,7 @@ html:not([data-theme])   .icon-moon { display: none; }
 .flash-warning { background: var(--warning-bg); color: var(--warning-text); border-color: rgba(245,158,11,.3); }
 .flash-info    { background: var(--info-bg);    color: var(--info-text);    border-color: rgba(6,182,212,.3); }
 
-/* ════════════════════════════════════════════════════════════════════════════
-   MODAL CONFIRMATION
-   ════════════════════════════════════════════════════════════════════════════ */
+/* modal confirmation */
 
 .modal-overlay {
   position: fixed;
@@ -530,9 +514,7 @@ html:not([data-theme])   .icon-moon { display: none; }
   gap: 8px;
 }
 
-/* ════════════════════════════════════════════════════════════════════════════
-   CARDS
-   ════════════════════════════════════════════════════════════════════════════ */
+/* cards */
 
 .card {
   background: var(--bg-card);
@@ -569,9 +551,7 @@ html:not([data-theme])   .icon-moon { display: none; }
   margin-top: 2px;
 }
 
-/* ════════════════════════════════════════════════════════════════════════════
-   KPI CARDS
-   ════════════════════════════════════════════════════════════════════════════ */
+/* kpi cards */
 
 .kpi-grid {
   display: grid;
@@ -661,9 +641,7 @@ html:not([data-theme])   .icon-moon { display: none; }
 .trend-down { color: var(--danger); }
 .trend-flat { color: var(--text-muted); }
 
-/* ════════════════════════════════════════════════════════════════════════════
-   ALERT BANNER
-   ════════════════════════════════════════════════════════════════════════════ */
+/* alert banner */
 
 .alert-banner {
   display: flex;
@@ -704,9 +682,7 @@ html:not([data-theme])   .icon-moon { display: none; }
   opacity: .85;
 }
 
-/* ════════════════════════════════════════════════════════════════════════════
-   DASHBOARD GRID
-   ════════════════════════════════════════════════════════════════════════════ */
+/* dashboard grid */
 
 .dashboard-grid {
   display: grid;
@@ -714,9 +690,7 @@ html:not([data-theme])   .icon-moon { display: none; }
   gap: 12px;
 }
 
-/* ════════════════════════════════════════════════════════════════════════════
-   TABLE
-   ════════════════════════════════════════════════════════════════════════════ */
+/* table */
 
 .data-table {
   width: 100%;
@@ -800,9 +774,7 @@ html:not([data-theme])   .icon-moon { display: none; }
 
 .eleve-link:hover .eleve-name { color: var(--primary); }
 
-/* ════════════════════════════════════════════════════════════════════════════
-   BADGES
-   ════════════════════════════════════════════════════════════════════════════ */
+/* badges */
 
 .badge {
   display: inline-flex;
@@ -823,9 +795,7 @@ html:not([data-theme])   .icon-moon { display: none; }
 .badge-primary  { background: var(--primary-light); color: var(--primary); }
 .badge-info     { background: var(--info-bg);    color: var(--info); }
 
-/* ════════════════════════════════════════════════════════════════════════════
-   BUTTONS
-   ════════════════════════════════════════════════════════════════════════════ */
+/* buttons */
 
 .btn-primary {
   display: inline-flex;
@@ -912,9 +882,7 @@ html:not([data-theme])   .icon-moon { display: none; }
   margin: -4px 0 0 -4px;
 }
 
-/* ════════════════════════════════════════════════════════════════════════════
-   FORM ELEMENTS
-   ════════════════════════════════════════════════════════════════════════════ */
+/* form elements */
 
 .form-group { margin-bottom: 16px; }
 
@@ -954,9 +922,7 @@ select.form-control { cursor: pointer; }
 
 .form-hint { font-size: 12px; color: var(--text-muted); margin-top: 4px; }
 
-/* ════════════════════════════════════════════════════════════════════════════
-   MOYENNE DISPLAY
-   ════════════════════════════════════════════════════════════════════════════ */
+/* moyenne display */
 
 .moyenne-chip {
   display: inline-block;
@@ -979,9 +945,7 @@ select.form-control { cursor: pointer; }
 .chart-legend-line { width: 20px; height: 2px; border-radius: 2px; display: inline-block; }
 .chart-legend-dash { width: 20px; height: 0; display: inline-block; }
 
-/* ════════════════════════════════════════════════════════════════════════════
-   LINKS
-   ════════════════════════════════════════════════════════════════════════════ */
+/* links */
 
 .link-primary {
   color: var(--primary);
@@ -991,9 +955,7 @@ select.form-control { cursor: pointer; }
 }
 .link-primary:hover { color: var(--primary-dark); text-decoration: underline; }
 
-/* ════════════════════════════════════════════════════════════════════════════
-   WELCOME BANNER
-   ════════════════════════════════════════════════════════════════════════════ */
+/* welcome banner */
 
 .welcome-banner {
   background: var(--primary);
@@ -1037,9 +999,7 @@ select.form-control { cursor: pointer; }
   animation: float 4s ease-in-out infinite;
 }
 
-/* ════════════════════════════════════════════════════════════════════════════
-   STUDENT LIST ITEMS
-   ════════════════════════════════════════════════════════════════════════════ */
+/* student list items */
 
 .student-row {
   display: flex; align-items: center; gap: 12px;
@@ -1052,9 +1012,7 @@ select.form-control { cursor: pointer; }
 .student-name { font-weight: 500; font-size: 13px; color: var(--text-heading); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .student-meta { font-size: 12px; color: var(--text-secondary); margin-top: 1px; }
 
-/* ════════════════════════════════════════════════════════════════════════════
-   PROGRESS BAR
-   ════════════════════════════════════════════════════════════════════════════ */
+/* progress bar */
 
 .progress-bar-wrap {
   background: var(--bg-hover);
@@ -1077,9 +1035,7 @@ select.form-control { cursor: pointer; }
 .progress-warning { background: linear-gradient(90deg, var(--warning), #FCD34D, var(--warning)); }
 .progress-danger  { background: linear-gradient(90deg, var(--danger), #F87171, var(--danger)); }
 
-/* ════════════════════════════════════════════════════════════════════════════
-   TABS
-   ════════════════════════════════════════════════════════════════════════════ */
+/* tabs */
 
 .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--border); margin-bottom: 20px; }
 
@@ -1092,9 +1048,7 @@ select.form-control { cursor: pointer; }
 }
 .tab-item.active, .tab-item:hover { color: var(--primary); border-color: var(--primary); }
 
-/* ════════════════════════════════════════════════════════════════════════════
-   UTILITIES
-   ════════════════════════════════════════════════════════════════════════════ */
+/* utilities */
 
 .flex        { display: flex; }
 .flex-center { display: flex; align-items: center; }
@@ -1116,9 +1070,7 @@ select.form-control { cursor: pointer; }
 
 .divider { border: none; border-top: 1px solid var(--border); margin: 16px 0; }
 
-/* ════════════════════════════════════════════════════════════════════════════
-   RESPONSIVE
-   ════════════════════════════════════════════════════════════════════════════ */
+/* responsive */
 
 @media (max-width: 1024px) {
   .kpi-grid       { grid-template-columns: repeat(2, 1fr); }

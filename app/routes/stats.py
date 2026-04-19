@@ -1,5 +1,3 @@
-"""routes/stats.py — Statistiques globales de la classe."""
-
 from flask import Blueprint, render_template
 from app.db import get_db
 from app.models.eleve import Eleve
@@ -31,7 +29,6 @@ def index():
     else:
         matieres_rows = list(all_matieres)
 
-    # 2 requêtes GROUP BY au lieu de 2 par matière
     if role in ('prof', 'adjoint') and mats_ids:
         ph = ','.join(['%s'] * len(mats_ids))
         note_stats_rows = db.execute(f"""

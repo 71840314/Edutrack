@@ -98,7 +98,6 @@ def nouveau_prof():
     nom_affiche = f"{prenom} {nom}"
     email       = f"{username}@edutrack.local"
 
-    # créer dans Supabase Auth
     auth_id = None
     try:
         result  = sb_create(email, password, metadata={'role': role, 'nom_affiche': nom_affiche})

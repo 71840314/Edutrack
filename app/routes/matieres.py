@@ -1,5 +1,3 @@
-"""routes/matieres.py — Gestion des matières (SC-2)."""
-
 from flask import Blueprint, flash, redirect, render_template, request, session, url_for
 
 from app.db import get_db

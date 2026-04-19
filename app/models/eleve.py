@@ -2,8 +2,6 @@ from __future__ import annotations
 
 
 class Eleve:
-    """Représente un élève suivi."""
-
     def __init__(self, id, nom, prenom, niveau, email_parent='', actif=1):
         self._id = id
         self._nom = nom

@@ -1,5 +1,3 @@
-"""routes/bulletins.py — Génération des bulletins PDF (SC-6)."""
-
 import os
 import tempfile
 
@@ -25,7 +23,6 @@ def require_login():
 
 @bulletins_bp.route('/')
 def liste():
-    """Affiche la liste des élèves actifs pour sélectionner un bulletin."""
     from flask import session
     db = get_db()
     matieres_ids  = session.get('matieres_ids', [])
@@ -48,7 +45,6 @@ def liste():
 
 @bulletins_bp.route('/<int:id>/apercu', methods=['GET', 'POST'])
 def apercu(id):
-    """Prévisualisation et génération du bulletin PDF d'un élève."""
     from flask import session
     db = get_db()
     eleve = Eleve.fetch_by_id(db, id)
@@ -75,7 +71,6 @@ def apercu(id):
 
 @bulletins_bp.route('/<int:id>/pdf', methods=['POST'])
 def generer_pdf(id):
-    """Génère et télécharge le bulletin PDF d'un élève (SC-6)."""
     db = get_db()
     eleve = Eleve.fetch_by_id(db, id)
     if not eleve:
@@ -91,7 +86,6 @@ def generer_pdf(id):
 
     bulletin = Bulletin(eleve, commentaire, periode)
 
-    # Génère dans un fichier temporaire
     tmp = tempfile.NamedTemporaryFile(
         suffix='.pdf',
         prefix=f'bulletin_{eleve.nom}_{eleve.prenom}_',
