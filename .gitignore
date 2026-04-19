@@ -1,1 +1,9 @@
 backups/
+.env
+__pycache__/
+*.pyc
+*.pyo
+flask_cache/
+CLAUDE.md
+reset_admin.py
+maquette_edutrack.html
